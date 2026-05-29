@@ -12,7 +12,6 @@ interface StageCardProps {
   stage: WorkflowStage;
   active: boolean;
   dimmed: boolean;
-  demoMode: boolean;
   selectedTaskId: string;
   activeTaskIds: string[];
   onSelectStage: () => void;
@@ -23,7 +22,6 @@ export function StageCard({
   stage,
   active,
   dimmed,
-  demoMode,
   selectedTaskId,
   activeTaskIds,
   onSelectStage,
@@ -40,10 +38,10 @@ export function StageCard({
         "group flex min-h-[235px] cursor-pointer flex-col rounded-lg border bg-slate-950/70 p-4 backdrop-blur transition-all duration-700",
         "shadow-[0_0_0_1px_rgba(255,255,255,0.03),0_0_24px_rgba(34,211,238,0.06)]",
         running
-          ? "border-cyan-200/55 shadow-[0_0_0_1px_rgba(34,211,238,0.25),0_0_40px_rgba(20,184,166,0.24)]"
+          ? "border-cyan-100/70 shadow-[0_0_0_1px_rgba(34,211,238,0.34),0_0_64px_rgba(20,184,166,0.36),0_18px_70px_rgba(8,47,73,0.45)]"
           : "border-cyan-100/12",
-        active ? "z-20 md:scale-[1.22]" : "",
-        dimmed ? "z-0 opacity-55 md:scale-[0.58]" : "opacity-100",
+        active ? "z-30 md:scale-[1.34]" : "",
+        dimmed ? "z-0 opacity-45 md:scale-[0.52]" : "opacity-100",
       ].join(" ")}
     >
       <div className="mb-3 flex items-start justify-between gap-3">
@@ -62,6 +60,11 @@ export function StageCard({
           <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-300">
             {stage.subtitle}
           </p>
+          {active && (
+            <p className="mt-2 rounded-md border border-cyan-200/15 bg-cyan-300/[0.06] px-2 py-1.5 text-xs leading-5 text-cyan-50">
+              소작업 단위로 입력 확인, AI 자기점검, 규칙 검증, 근거원장 연결 후 다음 작업으로 이동합니다.
+            </p>
+          )}
         </div>
         <span
           className={[
@@ -69,13 +72,21 @@ export function StageCard({
             statusClass[stage.status],
           ].join(" ")}
         >
-          {demoMode && active ? "demo focus" : statusLabel[stage.status]}
+          {active ? "현재 단계" : statusLabel[stage.status]}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-2">
+      <div
+        className={[
+          "flex flex-1 flex-col gap-2",
+          active ? "max-h-56 overflow-y-auto pr-1" : "",
+        ].join(" ")}
+      >
         {previewTasks.map((task) => {
-          const lit = activeTaskIds.includes(task.id) || task.id === selectedTaskId;
+          const lit =
+            activeTaskIds.includes(task.id) ||
+            task.id === selectedTaskId ||
+            task.status === "running";
 
           return (
             <button
@@ -89,11 +100,18 @@ export function StageCard({
                 "rounded-md border px-2.5 py-1.5 text-left text-xs transition",
                 lit
                   ? "border-cyan-100/70 bg-cyan-300/15 text-cyan-50 shadow-glow"
-                  : "border-white/10 bg-white/[0.035] text-slate-300",
+                  : task.status === "completed"
+                    ? "border-emerald-200/35 bg-emerald-300/10 text-emerald-100"
+                    : "border-white/10 bg-white/[0.035] text-slate-300",
               ].join(" ")}
             >
               <span className="text-slate-500">{task.order}. </span>
               {task.name}
+              {task.id === selectedTaskId && (
+                <span className="ml-2 rounded border border-cyan-200/30 bg-cyan-200/10 px-1.5 py-0.5 text-[10px] text-cyan-50">
+                  현재 소작업
+                </span>
+              )}
             </button>
           );
         })}
@@ -165,5 +183,5 @@ function getPreviewTasks(
     (task, index, tasks) => tasks.findIndex((item) => item.id === task.id) === index,
   );
 
-  return unique.slice(0, active ? 4 : 2);
+  return active ? stage.tasks : unique.slice(0, 2);
 }

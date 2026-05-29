@@ -82,6 +82,25 @@ export interface Candidate {
   technologyTransferPotential: number;
   type: "core" | "complementary" | "design_around_blocking";
   filed: boolean;
+  candidateId?: string;
+  technicalProblem?: string;
+  solutionMeans?: string;
+  componentElements?: string[];
+  policySignalVector?: string;
+  publicProcurementSignal?: string;
+  corporateFilingSignal?: string;
+  patentDensityRisk?: string;
+  policyPatentImbalanceArea?: string;
+  claimCollisionScore?: number;
+  koreaApplicationGapVector?: string;
+  priorityScore?: number;
+  candidatePoolTotal?: number;
+  currentCandidateRange?: string;
+  dataSnapshotDate?: string;
+  scoreModelVersion?: string;
+  evidenceLedgerId?: string;
+  approvalGateStatus?: string;
+  structuredPackageStatus?: string;
 }
 
 export interface AiSelfCheck {
