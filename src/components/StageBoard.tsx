@@ -1,4 +1,4 @@
-import { forwardRef } from "react";
+import { forwardRef, type MouseEvent } from "react";
 import type { TaskStatus, WorkflowStage } from "../types/workflow";
 import { StageCard } from "./StageCard";
 
@@ -24,10 +24,22 @@ export const StageBoard = forwardRef<HTMLElement, StageBoardProps>(function Stag
   onSelectTask,
 }, ref) {
   const hasFocusedStage = selectedStageId !== null;
+  const handleStageClickCapture = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-task-button-id]")) return;
+
+    const stageCard = target.closest<HTMLElement>("[data-stage-card-id]");
+    const stageId = stageCard?.dataset.stageCardId;
+    if (!stageId) return;
+
+    event.stopPropagation();
+    onSelectStage(stageId);
+  };
 
   return (
     <section
       ref={ref}
+      onClickCapture={handleStageClickCapture}
       className={[
         "relative rounded-lg border border-cyan-200/12 bg-black/24 px-4 pb-6 pt-6",
         captureMode ? "max-[640px]:px-3 max-[640px]:pb-4 max-[640px]:pt-4" : "",

@@ -1,0 +1,32 @@
+{
+  "name": "KENHEELOGIC Strategic IP Platform",
+  "company": "KENHEELOGIC",
+  "category": "Strategic IP workflow platform",
+  "description": "AI-assisted platform for patent gap analysis, patent specification generation, evidence ledger-based verification, and technology transfer preparation.",
+  "patentReferences": [
+    {
+      "label": "Patent Filed",
+      "number": "10-2026-0095263",
+      "description": "Patent gap candidate data object generation and update system based on evidence ledger and policy-patent imbalance analysis"
+    },
+    {
+      "label": "Spec Automation Patent",
+      "number": "10-2026-0020536",
+      "description": "Intelligent patent specification generation system using dynamic weight control and recursive vector operations of multiple agents"
+    }
+  ],
+  "workflowStages": [
+    "Patent gap map generation",
+    "Candidate ranking and filing portfolio",
+    "Registrability-based specification generation",
+    "Technology transfer and monetization document generation"
+  ],
+  "currentStatus": "MVP preview and manual presentation interface",
+  "futureConnections": [
+    "Supabase",
+    "External Worker",
+    "Patent Search API",
+    "OpenAI API",
+    "DOCX generation engine"
+  ]
+}

@@ -1,0 +1,30 @@
+# KENHEELOGIC Strategic IP Platform
+
+KENHEELOGIC Strategic IP Platform is a web-based strategic IP workflow platform developed by KENHEELOGIC.
+
+The platform is designed for:
+- Patent gap analysis
+- Patent candidate portfolio generation
+- Patent specification generation workflow
+- Evidence ledger-based verification
+- AI self-check and rule-based validation
+- Technology transfer document preparation
+- IP monetization workflow
+
+Key patent references:
+- Patent Filed: 10-2026-0095263
+- Spec Automation Patent: 10-2026-0020536
+
+Workflow:
+Stage 1: Patent gap map generation based on policy data, public procurement signals, corporate filing trends, and domestic/international patent documents.
+Stage 2: Candidate ranking and patent portfolio workflow.
+Stage 3: Patent specification generation based on registrability, claim structure, AI self-check, and rule-based validation.
+Stage 4: Technology transfer and IP monetization document preparation.
+
+Current status:
+This public platform is an MVP preview and manual presentation interface. Backend engines such as Supabase, external workers, patent search APIs, OpenAI API, and DOCX generation services will be connected in later development phases.
+
+Company:
+KENHEELOGIC
+Website:
+https://kenheelogic.com

@@ -46,6 +46,7 @@ export function StageCard({
 
   return (
     <article
+      data-stage-card-id={stage.id}
       onClick={onSelectStage}
       className={[
         "group flex min-h-[235px] cursor-pointer flex-col rounded-lg border bg-slate-950/70 p-4 backdrop-blur transition-all duration-700",

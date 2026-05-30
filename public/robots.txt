@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Replace this with the final deployed URL after Netlify connection.
+# Sitemap: https://YOUR-FINAL-DOMAIN/sitemap.xml

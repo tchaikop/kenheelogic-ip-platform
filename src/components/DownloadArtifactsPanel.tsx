@@ -29,7 +29,7 @@ export function DownloadArtifactsPanel({ artifacts }: DownloadArtifactsPanelProp
               <span className="block truncate">{artifact.name}</span>
               <span className="text-xs text-slate-400">
                 {artifact.status === "mock_ready"
-                  ? "Mock ready"
+                  ? "Output ready"
                   : artifact.status === "required"
                     ? "필수 예정"
                     : "생성 예정"}{" "}

@@ -5,18 +5,22 @@ interface ProjectStatusBarProps {
   project: Project;
   selectedStage: WorkflowStage;
   selectedTask: WorkflowTask;
+  idle?: boolean;
 }
 
 export function ProjectStatusBar({
   project,
   selectedStage,
   selectedTask,
+  idle = false,
 }: ProjectStatusBarProps) {
   const stageBase = ((selectedStage.order - 1) / 4) * 100;
   const taskRatio = selectedStage.tasks.length
     ? selectedTask.order / selectedStage.tasks.length
     : 0;
-  const progressPercent = Math.min(100, Math.round(stageBase + taskRatio * 25));
+  const progressPercent = idle ? 0 : Math.min(100, Math.round(stageBase + taskRatio * 25));
+  const stageLabel = idle ? "작업 시작 대기" : `Stage ${selectedStage.order} / ${selectedStage.title}`;
+  const taskLabel = idle ? "ChatRouter 입력 대기" : `${selectedTask.order}. ${selectedTask.name}`;
 
   return (
     <section className="rounded-lg border border-white/10 bg-slate-950/70 p-4">
@@ -24,9 +28,9 @@ export function ProjectStatusBar({
         <StatusItem label="프로젝트명" value={project.title} />
         <StatusItem
           label="현재 단계"
-          value={`Stage ${selectedStage.order} / ${selectedStage.title}`}
+          value={stageLabel}
         />
-        <StatusItem label="현재 소작업" value={`${selectedTask.order}. ${selectedTask.name}`} />
+        <StatusItem label="현재 소작업" value={taskLabel} />
         <StatusItem label="진행률" value={`${progressPercent}%`} />
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/10">
@@ -41,7 +45,7 @@ export function ProjectStatusBar({
             key={order}
             className={[
               "h-1.5 rounded-full transition-colors",
-              order <= selectedStage.order ? "bg-cyan-200" : "bg-white/10",
+              !idle && order <= selectedStage.order ? "bg-cyan-200" : "bg-white/10",
             ].join(" ")}
           />
         ))}

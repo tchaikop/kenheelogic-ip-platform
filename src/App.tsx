@@ -10,6 +10,7 @@ import { ProjectStatusBar } from "./components/ProjectStatusBar";
 import { StageBoard } from "./components/StageBoard";
 import { ControlPanel } from "./components/ControlPanel";
 import { AssistantDrawer, type AssistantMessage } from "./components/AssistantDrawer";
+import { AioDiscoverySummary } from "./components/AioDiscoverySummary";
 import {
   artifacts,
   candidates,
@@ -22,7 +23,7 @@ import type { TaskStatus, WorkflowTask } from "./types/workflow";
 type RunMode = "guide" | "live";
 type DrawerType = "task" | "assistant" | null;
 type ScenarioId = "ai-recommend";
-type ViewMode = "heroIntro" | "chatInput" | "stageFocus";
+type ViewMode = "heroIntro" | "chatInput" | "stageFocus" | "manual";
 
 interface GuidePhase {
   stageId: string;
@@ -76,6 +77,9 @@ const guideScenarios: GuideScenario[] = [
     label: "AI 추천 바람",
     phases: [
       { stageId: "stage-1", taskIds: stageTaskOrder["stage-1"].slice(0, 9) },
+      { stageId: "stage-2", taskIds: stageTaskOrder["stage-2"].slice(0, 3) },
+      { stageId: "stage-3", taskIds: stageTaskOrder["stage-3"].slice(0, 3) },
+      { stageId: "stage-4", taskIds: stageTaskOrder["stage-4"].slice(0, 3) },
     ],
   },
 ];
@@ -86,6 +90,7 @@ function App() {
   const heroRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<HTMLDivElement | null>(null);
+  const suppressNextManualActionRef = useRef(false);
   const [appState, setAppState] = useState<AppState>(() =>
     buildGuideState(initialGuideStep, [], "heroIntro"),
   );
@@ -99,20 +104,40 @@ function App() {
   }, []);
   const walkthroughMode = appState.mode === "guide";
 
-  const stopAutoGuide = useCallback(() => {
+  const enterManualReadyMode = useCallback(() => {
+    let enteredFromGuide = false;
     setAppState((current) =>
       current.mode === "guide"
-        ? {
-            ...current,
-            mode: "live",
-          }
+        ? (() => {
+            enteredFromGuide = true;
+            return {
+              ...current,
+              mode: "live",
+              viewMode: "chatInput",
+              focusedStageId: null,
+              activeDrawerType: null,
+              activeDrawerTaskId: null,
+              routerSelection: null,
+              taskStatusMap: {},
+            };
+          })()
         : current,
     );
+    if (enteredFromGuide) {
+      setActiveQuestionPrompt(null);
+      suppressNextManualActionRef.current = true;
+      window.setTimeout(() => {
+        chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 80);
+      window.setTimeout(() => {
+        suppressNextManualActionRef.current = false;
+      }, 140);
+    }
   }, []);
 
   useEffect(() => {
     const stopOnUserInput = () => {
-      stopAutoGuide();
+      enterManualReadyMode();
     };
     const listenerOptions: AddEventListenerOptions = { capture: true };
 
@@ -131,7 +156,7 @@ function App() {
       window.removeEventListener("focusin", stopOnUserInput, listenerOptions);
       window.removeEventListener("input", stopOnUserInput, listenerOptions);
     };
-  }, [stopAutoGuide]);
+  }, [enterManualReadyMode]);
 
   useEffect(() => {
     if (appState.mode !== "guide") return;
@@ -337,12 +362,13 @@ function App() {
   const activeTaskIds = Object.entries(appState.taskStatusMap)
     .filter(([, status]) => status === "running")
     .map(([taskId]) => taskId);
+  const workViewActive = appState.viewMode === "stageFocus" || appState.viewMode === "manual";
 
   const moveToLive = (patch: Partial<AppState> = {}) => {
     setAppState((current) => ({
       ...current,
       mode: "live",
-      viewMode: "stageFocus",
+      viewMode: "manual",
       focusedStageId: patch.activeStageId ?? current.activeStageId,
       activeDrawerType: null,
       activeDrawerTaskId: null,
@@ -366,7 +392,7 @@ function App() {
       mode: "live",
       activeDrawerType: "assistant",
       activeDrawerTaskId: null,
-      viewMode: "stageFocus",
+      viewMode: "manual",
       focusedStageId: relatedStageId ?? current.focusedStageId,
       assistantMessages: [
         ...current.assistantMessages,
@@ -392,6 +418,8 @@ function App() {
   };
 
   const handleRouterSelection = (selection: string) => {
+    if (suppressNextManualActionRef.current) return;
+
     clearWorkQuestion();
     const target = getLiveEntry(selection);
     moveToLive({
@@ -403,6 +431,17 @@ function App() {
   };
 
   const handleAssistantAsk = (question: string) => {
+    if (appState.mode === "live" && appState.viewMode === "chatInput" && !activeQuestionPrompt) {
+      const firstTask = getTaskById("stage-1", "stage-1-task-1");
+      moveToLive({
+        routerSelection: "AI 추천 바람",
+        activeStageId: "stage-1",
+        activeTaskId: firstTask.id,
+        taskStatusMap: buildTaskStatusMap("stage-1", firstTask.id),
+      });
+      return;
+    }
+
     const docxArtifacts = artifacts.filter((artifact) => artifact.format === "DOCX");
     appendAssistantResponse(
       buildAssistantResponse(question, mockProject, candidates, docxArtifacts),
@@ -468,6 +507,8 @@ function App() {
   }, [activeQuestionPrompt, appState.mode, handleQuestionAnswer]);
 
   const handleSelectStage = (stageId: string) => {
+    if (suppressNextManualActionRef.current) return;
+
     clearWorkQuestion();
     const stage = workflowStages.find((item) => item.id === stageId) ?? workflowStages[0];
     const firstTask = stage.tasks[0];
@@ -479,6 +520,8 @@ function App() {
   };
 
   const handleSelectTask = (taskId: string) => {
+    if (suppressNextManualActionRef.current) return;
+
     clearWorkQuestion();
     const task = allTasks.find((item) => item.id === taskId);
     if (!task) return;
@@ -513,6 +556,7 @@ function App() {
         project={mockProject}
         selectedStage={activeStage}
         selectedTask={activeTask}
+        idle={!workViewActive}
       />
 
       <section className="flex flex-1 flex-col gap-4">
@@ -520,8 +564,8 @@ function App() {
           ref={stageRef}
           stages={workflowStages}
           selectedStageId={appState.focusedStageId}
-          selectedTaskId={appState.viewMode === "stageFocus" ? appState.activeTaskId : ""}
-          activeTaskIds={appState.viewMode === "stageFocus" ? activeTaskIds : []}
+          selectedTaskId={workViewActive ? appState.activeTaskId : ""}
+          activeTaskIds={workViewActive ? activeTaskIds : []}
           taskStatusMap={appState.taskStatusMap}
           captureMode={shortsCaptureMode}
           onSelectStage={handleSelectStage}
@@ -539,7 +583,7 @@ function App() {
           <ChatRouter
             mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
             onModeChange={handleRouterSelection}
-            onActivate={stopAutoGuide}
+            onActivate={enterManualReadyMode}
             onAssistantQuestion={appendAssistantResponse}
             activeQuestionPrompt={activeQuestionPrompt}
             onQuestionAnswer={handleQuestionAnswer}
@@ -556,6 +600,8 @@ function App() {
           />
         </div>
       </section>
+
+      <AioDiscoverySummary />
 
       <ControlPanel
         stage={drawerStage}
@@ -679,7 +725,7 @@ function getLiveEntry(selection: string): {
     return { selection, stageId: "stage-4", taskId: "stage-4-task-1", order: 1 };
   }
 
-  return { selection: "AI 추천 바람", stageId: "stage-1", taskId: "stage-1-task-4", order: 4 };
+  return { selection: "AI 추천 바람", stageId: "stage-1", taskId: "stage-1-task-1", order: 1 };
 }
 
 function getQuestionKey(taskId: string, internalStepId: string) {
