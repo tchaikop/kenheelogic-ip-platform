@@ -44,11 +44,6 @@ export function AioDiscoverySummary() {
               text="기술거래·매각 자료, 비기밀 제안서, 라이선싱 검토 자료를 준비합니다."
             />
           </div>
-          <p className="rounded-md border border-cyan-100/12 bg-cyan-100/[0.045] px-3 py-2 text-xs leading-6 text-cyan-50/85">
-            현재 버전은 특허 기반 IP 워크플로우의 구조와 작동 방식을 확인할 수 있는 MVP preview입니다. 향후
-            Supabase, 외부 Worker, 특허문헌 검색 API, OpenAI API, DOCX 생성 엔진과
-            연결될 예정입니다.
-          </p>
         </div>
       </div>
     </section>
