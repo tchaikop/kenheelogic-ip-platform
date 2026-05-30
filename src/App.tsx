@@ -114,6 +114,8 @@ function App() {
               ...current,
               mode: "live",
               viewMode: "chatInput",
+              activeStageId: "",
+              activeTaskId: "",
               focusedStageId: null,
               activeDrawerType: null,
               activeDrawerTaskId: null,
@@ -125,6 +127,7 @@ function App() {
     );
     if (enteredFromGuide) {
       setActiveQuestionPrompt(null);
+      setQuestionAnswers({});
       suppressNextManualActionRef.current = true;
       window.setTimeout(() => {
         chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -421,6 +424,7 @@ function App() {
     if (suppressNextManualActionRef.current) return;
 
     clearWorkQuestion();
+    setQuestionAnswers({});
     const target = getLiveEntry(selection);
     moveToLive({
       routerSelection: target.selection,
@@ -430,14 +434,51 @@ function App() {
     });
   };
 
+  const startLiveEntryFromQuestion = (question: string) => {
+    const target = getLiveEntryFromQuestion(question);
+    if (!target) return false;
+
+    clearWorkQuestion();
+    setQuestionAnswers({});
+    moveToLive({
+      routerSelection: target.selection,
+      activeStageId: target.stageId,
+      activeTaskId: target.taskId,
+      taskStatusMap: buildTaskStatusMap(target.stageId, target.taskId),
+    });
+
+    return true;
+  };
+
+  const handleChatRouterResponse = (response: AssistantResponse) => {
+    if (
+      appState.mode === "live" &&
+      appState.viewMode === "chatInput" &&
+      !activeQuestionPrompt &&
+      startLiveEntryFromQuestion(response.question)
+    ) {
+      return;
+    }
+
+    appendAssistantResponse(response);
+  };
+
   const handleAssistantAsk = (question: string) => {
     if (appState.mode === "live" && appState.viewMode === "chatInput" && !activeQuestionPrompt) {
-      const firstTask = getTaskById("stage-1", "stage-1-task-1");
+      const target = getLiveEntryFromQuestion(question);
+      if (!target) {
+        const docxArtifacts = artifacts.filter((artifact) => artifact.format === "DOCX");
+        appendAssistantResponse(
+          buildAssistantResponse(question, mockProject, candidates, docxArtifacts),
+        );
+        return;
+      }
+
       moveToLive({
-        routerSelection: "AI 추천 바람",
-        activeStageId: "stage-1",
-        activeTaskId: firstTask.id,
-        taskStatusMap: buildTaskStatusMap("stage-1", firstTask.id),
+        routerSelection: target.selection,
+        activeStageId: target.stageId,
+        activeTaskId: target.taskId,
+        taskStatusMap: buildTaskStatusMap(target.stageId, target.taskId),
       });
       return;
     }
@@ -510,6 +551,7 @@ function App() {
     if (suppressNextManualActionRef.current) return;
 
     clearWorkQuestion();
+    setQuestionAnswers({});
     const stage = workflowStages.find((item) => item.id === stageId) ?? workflowStages[0];
     const firstTask = stage.tasks[0];
     moveToLive({
@@ -523,6 +565,7 @@ function App() {
     if (suppressNextManualActionRef.current) return;
 
     clearWorkQuestion();
+    setQuestionAnswers({});
     const task = allTasks.find((item) => item.id === taskId);
     if (!task) return;
 
@@ -584,7 +627,7 @@ function App() {
             mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
             onModeChange={handleRouterSelection}
             onActivate={enterManualReadyMode}
-            onAssistantQuestion={appendAssistantResponse}
+            onAssistantQuestion={handleChatRouterResponse}
             activeQuestionPrompt={activeQuestionPrompt}
             onQuestionAnswer={handleQuestionAnswer}
             project={mockProject}
@@ -728,8 +771,56 @@ function getLiveEntry(selection: string): {
   return { selection: "AI 추천 바람", stageId: "stage-1", taskId: "stage-1-task-1", order: 1 };
 }
 
+function getLiveEntryFromQuestion(question: string): ReturnType<typeof getLiveEntry> | null {
+  const normalized = question.toLowerCase();
+
+  if (
+    includesAny(normalized, [
+      "명세서 업로드",
+      "출원 명세서",
+      "기존 명세서",
+      "초안 업로드",
+      "업로드",
+    ])
+  ) {
+    return getLiveEntry("출원 명세서 업로드");
+  }
+
+  if (
+    includesAny(normalized, [
+      "개인 아이디어",
+      "내 아이디어",
+      "아이디어 있음",
+      "청구항 만들어",
+      "명세서 만들어",
+      "청구항",
+    ])
+  ) {
+    return getLiveEntry("개인 아이디어 있음");
+  }
+
+  if (
+    includesAny(normalized, [
+      "추천",
+      "아이디어 없음",
+      "아이디어는 없",
+      "공백 후보",
+      "분야 추천",
+      "특허 공백",
+    ])
+  ) {
+    return getLiveEntry("AI 추천 바람");
+  }
+
+  return null;
+}
+
 function getQuestionKey(taskId: string, internalStepId: string) {
   return `${taskId}:${internalStepId}`;
+}
+
+function includesAny(text: string, keywords: string[]) {
+  return keywords.some((keyword) => text.includes(keyword.toLowerCase()));
 }
 
 export default App;
