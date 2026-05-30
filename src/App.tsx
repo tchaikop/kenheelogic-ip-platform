@@ -3,6 +3,7 @@ import { Header } from "./components/Header";
 import {
   ChatRouter,
   buildAssistantResponse,
+  type ActiveQuestionPrompt,
   type AssistantResponse,
 } from "./components/ChatRouter";
 import { ProjectStatusBar } from "./components/ProjectStatusBar";
@@ -21,10 +22,11 @@ import type { TaskStatus, WorkflowTask } from "./types/workflow";
 type RunMode = "guide" | "live";
 type DrawerType = "task" | "assistant" | null;
 type ScenarioId = "ai-recommend";
+type ViewMode = "heroIntro" | "chatInput" | "stageFocus";
 
 interface GuidePhase {
   stageId: string;
-  taskOrders: number[];
+  taskIds: string[];
 }
 
 interface GuideScenario {
@@ -44,6 +46,8 @@ interface AppState {
   activeScenarioId: ScenarioId;
   activeStageId: string;
   activeTaskId: string;
+  viewMode: ViewMode;
+  focusedStageId: string | null;
   activeDrawerType: DrawerType;
   activeDrawerTaskId: string | null;
   assistantMessages: AssistantMessage[];
@@ -54,25 +58,41 @@ interface AppState {
   guideStep: GuideStep;
 }
 
+interface WorkChatMessage {
+  role: "assistant" | "user";
+  content: string;
+  relatedTaskId?: string;
+  relatedInternalStepId?: string;
+}
+
+const allTasks = workflowStages.flatMap((stage) => stage.tasks);
+const stageTaskOrder: Record<string, string[]> = Object.fromEntries(
+  workflowStages.map((stage) => [stage.id, stage.tasks.map((task) => task.id)]),
+);
+
 const guideScenarios: GuideScenario[] = [
   {
     id: "ai-recommend",
     label: "AI 추천 바람",
     phases: [
-      { stageId: "stage-1", taskOrders: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+      { stageId: "stage-1", taskIds: stageTaskOrder["stage-1"].slice(0, 9) },
     ],
   },
 ];
 
-const allTasks = workflowStages.flatMap((stage) => stage.tasks);
 const initialGuideStep: GuideStep = { scenarioIndex: 0, phaseIndex: 0, taskCursor: 0 };
 
 function App() {
+  const heroRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<HTMLDivElement | null>(null);
   const [appState, setAppState] = useState<AppState>(() =>
-    buildGuideState(initialGuideStep),
+    buildGuideState(initialGuideStep, [], "heroIntro"),
   );
+  const [activeQuestionPrompt, setActiveQuestionPrompt] =
+    useState<ActiveQuestionPrompt | null>(null);
+  const [questionAnswers, setQuestionAnswers] = useState<Record<string, string>>({});
+  const [, setWorkChatMessages] = useState<WorkChatMessage[]>([]);
   const shortsCaptureMode = useMemo(() => {
     if (typeof window === "undefined") return false;
     return new URLSearchParams(window.location.search).get("capture") === "shorts";
@@ -116,9 +136,43 @@ function App() {
   useEffect(() => {
     if (appState.mode !== "guide") return;
 
+    if (appState.viewMode === "heroIntro") {
+      const timer = window.setTimeout(() => {
+        setAppState((current) =>
+          current.mode === "guide" && current.viewMode === "heroIntro"
+            ? {
+                ...current,
+                viewMode: "chatInput",
+                focusedStageId: null,
+              }
+            : current,
+        );
+      }, 2700);
+
+      return () => window.clearTimeout(timer);
+    }
+
+    if (appState.viewMode === "chatInput") {
+      const timer = window.setTimeout(() => {
+        setAppState((current) =>
+          current.mode === "guide" && current.viewMode === "chatInput"
+            ? buildGuideState(current.guideStep, current.assistantMessages, "stageFocus")
+            : current,
+        );
+      }, 3600);
+
+      return () => window.clearTimeout(timer);
+    }
+  }, [appState.mode, appState.viewMode]);
+
+  useEffect(() => {
+    if (appState.mode !== "guide") return;
+    if (appState.viewMode !== "stageFocus") return;
+    if (appState.activeDrawerType !== null) return;
+
     const isCollectionTask = appState.activeTaskId === "stage-1-task-9";
     const delay = isCollectionTask
-      ? 23000
+      ? 1600
       : appState.guideStep.taskCursor === 0
         ? 5200
         : 1700;
@@ -132,10 +186,11 @@ function App() {
     }, delay);
 
     return () => window.clearTimeout(timer);
-  }, [appState.activeTaskId, appState.guideStep.taskCursor, appState.mode, shortsCaptureMode]);
+  }, [appState.activeDrawerType, appState.activeTaskId, appState.guideStep.taskCursor, appState.mode, appState.viewMode, shortsCaptureMode]);
 
   useEffect(() => {
     if (appState.mode !== "guide") return;
+    if (appState.viewMode !== "stageFocus") return;
 
     const taskId = appState.activeTaskId;
     if (taskId !== "stage-1-task-9") return;
@@ -180,6 +235,7 @@ function App() {
     appState.guideStep.scenarioIndex,
     appState.guideStep.taskCursor,
     appState.mode,
+    appState.viewMode,
     appState.activeTaskId,
     shortsCaptureMode,
   ]);
@@ -188,19 +244,14 @@ function App() {
     if (appState.mode !== "guide") return;
 
     const target =
-      appState.guideStep.phaseIndex === 0 &&
-      appState.guideStep.taskCursor === 0 &&
-      appState.activeDrawerType === null
+      appState.viewMode === "heroIntro"
+        ? heroRef.current
+        : appState.viewMode === "chatInput"
         ? chatRef.current
         : stageRef.current;
 
     const focusDelay =
-      appState.guideStep.scenarioIndex === 0 &&
-      appState.guideStep.phaseIndex === 0 &&
-      appState.guideStep.taskCursor === 0 &&
-      appState.activeDrawerType === null
-        ? 2800
-        : 120;
+      appState.viewMode === "heroIntro" ? 80 : appState.viewMode === "chatInput" ? 180 : 120;
 
     const timer = window.setTimeout(() => {
       target?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -211,11 +262,34 @@ function App() {
     appState.activeDrawerType,
     appState.activeStageId,
     appState.activeTaskId,
+    appState.viewMode,
     appState.guideStep.phaseIndex,
     appState.guideStep.taskCursor,
     appState.mode,
     shortsCaptureMode,
   ]);
+
+  useEffect(() => {
+    if (appState.mode !== "guide") return;
+    if (appState.viewMode !== "stageFocus") return;
+
+    const scrollToActiveTask = () => {
+      document
+        .querySelector(`[data-task-button-id="${appState.activeTaskId}"]`)
+        ?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+          inline: "nearest",
+        });
+    };
+    const timers = [
+      window.setTimeout(scrollToActiveTask, 360),
+      window.setTimeout(scrollToActiveTask, 1200),
+      window.setTimeout(scrollToActiveTask, 2200),
+    ];
+
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [appState.activeDrawerType, appState.activeTaskId, appState.mode, appState.viewMode]);
 
   const activeStage = useMemo(
     () =>
@@ -261,20 +335,27 @@ function App() {
   );
 
   const activeTaskIds = Object.entries(appState.taskStatusMap)
-    .filter(([, status]) => status === "running" || status === "completed")
+    .filter(([, status]) => status === "running")
     .map(([taskId]) => taskId);
 
   const moveToLive = (patch: Partial<AppState> = {}) => {
     setAppState((current) => ({
       ...current,
       mode: "live",
+      viewMode: "stageFocus",
+      focusedStageId: patch.activeStageId ?? current.activeStageId,
       activeDrawerType: null,
       activeDrawerTaskId: null,
       ...patch,
     }));
   };
 
+  const clearWorkQuestion = () => {
+    setActiveQuestionPrompt(null);
+  };
+
   const appendAssistantResponse = (response: AssistantResponse) => {
+    clearWorkQuestion();
     const relatedTask = response.relatedTaskId
       ? allTasks.find((task) => task.id === response.relatedTaskId)
       : undefined;
@@ -285,6 +366,8 @@ function App() {
       mode: "live",
       activeDrawerType: "assistant",
       activeDrawerTaskId: null,
+      viewMode: "stageFocus",
+      focusedStageId: relatedStageId ?? current.focusedStageId,
       assistantMessages: [
         ...current.assistantMessages,
         {
@@ -304,19 +387,18 @@ function App() {
       assistantRelatedTaskId: response.relatedTaskId ?? null,
       activeStageId: relatedStageId ?? current.activeStageId,
       activeTaskId: relatedTask?.id ?? current.activeTaskId,
-      taskStatusMap: relatedTask
-        ? buildTaskStatusMap(relatedTask.stageId, [relatedTask.order], 0)
-        : current.taskStatusMap,
+      taskStatusMap: relatedTask ? buildTaskStatusMap(relatedTask.stageId, relatedTask.id) : current.taskStatusMap,
     }));
   };
 
   const handleRouterSelection = (selection: string) => {
+    clearWorkQuestion();
     const target = getLiveEntry(selection);
     moveToLive({
       routerSelection: target.selection,
       activeStageId: target.stageId,
       activeTaskId: target.taskId,
-      taskStatusMap: buildTaskStatusMap(target.stageId, [target.order], 0),
+      taskStatusMap: buildTaskStatusMap(target.stageId, target.taskId),
     });
   };
 
@@ -327,17 +409,77 @@ function App() {
     );
   };
 
+  const handleQuestionPrompt = (prompt: Omit<ActiveQuestionPrompt, "status">) => {
+    setActiveQuestionPrompt((current) => {
+      if (
+        current?.status === "waiting" &&
+        current.taskId === prompt.taskId &&
+        current.internalStepId === prompt.internalStepId
+      ) {
+        return current;
+      }
+
+      return { ...prompt, status: "waiting" };
+    });
+    setWorkChatMessages((messages) => [
+      ...messages,
+      {
+        role: "assistant",
+        content: prompt.question,
+        relatedTaskId: prompt.taskId,
+        relatedInternalStepId: prompt.internalStepId,
+      },
+    ]);
+  };
+
+  const handleQuestionAnswer = useCallback((answer: string) => {
+    const trimmed = answer.trim();
+    if (!trimmed) return;
+
+    setActiveQuestionPrompt((current) => {
+      if (!current) return null;
+      const key = getQuestionKey(current.taskId, current.internalStepId);
+      setQuestionAnswers((answers) => ({ ...answers, [key]: trimmed }));
+      setWorkChatMessages((messages) => [
+        ...messages,
+        {
+          role: "user",
+          content: trimmed,
+          relatedTaskId: current.taskId,
+          relatedInternalStepId: current.internalStepId,
+        },
+      ]);
+      return null;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (appState.mode !== "guide") return;
+    if (activeQuestionPrompt?.status !== "waiting") return;
+
+    const scriptedAnswer =
+      activeQuestionPrompt.scriptedAnswer ??
+      "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘.";
+    const timer = window.setTimeout(() => {
+      handleQuestionAnswer(scriptedAnswer);
+    }, 2800);
+
+    return () => window.clearTimeout(timer);
+  }, [activeQuestionPrompt, appState.mode, handleQuestionAnswer]);
+
   const handleSelectStage = (stageId: string) => {
+    clearWorkQuestion();
     const stage = workflowStages.find((item) => item.id === stageId) ?? workflowStages[0];
     const firstTask = stage.tasks[0];
     moveToLive({
       activeStageId: stage.id,
       activeTaskId: firstTask.id,
-      taskStatusMap: buildTaskStatusMap(stage.id, [firstTask.order], 0),
+      taskStatusMap: buildTaskStatusMap(stage.id, firstTask.id),
     });
   };
 
   const handleSelectTask = (taskId: string) => {
+    clearWorkQuestion();
     const task = allTasks.find((item) => item.id === taskId);
     if (!task) return;
 
@@ -346,7 +488,7 @@ function App() {
       activeTaskId: task.id,
       activeDrawerType: "task",
       activeDrawerTaskId: task.id,
-      taskStatusMap: buildTaskStatusMap(task.stageId, [task.order], 0),
+      taskStatusMap: buildTaskStatusMap(task.stageId, task.id),
     });
   };
 
@@ -364,7 +506,9 @@ function App() {
         shortsCaptureMode ? "max-[640px]:gap-2 max-[640px]:px-3 max-[640px]:py-2" : "",
       ].join(" ")}
     >
-      <Header captureMode={shortsCaptureMode} />
+      <div ref={heroRef}>
+        <Header captureMode={shortsCaptureMode} />
+      </div>
       <ProjectStatusBar
         project={mockProject}
         selectedStage={activeStage}
@@ -375,9 +519,9 @@ function App() {
         <StageBoard
           ref={stageRef}
           stages={workflowStages}
-          selectedStageId={appState.activeStageId}
-          selectedTaskId={appState.activeTaskId}
-          activeTaskIds={activeTaskIds}
+          selectedStageId={appState.focusedStageId}
+          selectedTaskId={appState.viewMode === "stageFocus" ? appState.activeTaskId : ""}
+          activeTaskIds={appState.viewMode === "stageFocus" ? activeTaskIds : []}
           taskStatusMap={appState.taskStatusMap}
           captureMode={shortsCaptureMode}
           onSelectStage={handleSelectStage}
@@ -393,16 +537,22 @@ function App() {
           ].join(" ")}
         >
           <ChatRouter
-            mode={appState.routerSelection ?? ""}
+            mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
             onModeChange={handleRouterSelection}
             onActivate={stopAutoGuide}
             onAssistantQuestion={appendAssistantResponse}
+            activeQuestionPrompt={activeQuestionPrompt}
+            onQuestionAnswer={handleQuestionAnswer}
             project={mockProject}
             candidates={candidates}
             artifacts={artifacts}
             captureMode={shortsCaptureMode}
             walkthroughMode={walkthroughMode}
-            walkthroughInputText={walkthroughInputText}
+            walkthroughInputText={
+              activeQuestionPrompt?.status === "waiting"
+                ? activeQuestionPrompt.scriptedAnswer ?? "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘."
+                : walkthroughInputText
+            }
           />
         </div>
       </section>
@@ -417,7 +567,13 @@ function App() {
         drawerOpen={appState.activeDrawerType === "task"}
         autoCycle={appState.mode === "guide"}
         captureMode={shortsCaptureMode}
-        onClose={() => moveToLive({ activeDrawerType: null, activeDrawerTaskId: null })}
+        activeQuestionPrompt={activeQuestionPrompt}
+        questionAnswers={questionAnswers}
+        onQuestionPrompt={handleQuestionPrompt}
+        onClose={() => {
+          clearWorkQuestion();
+          moveToLive({ activeDrawerType: null, activeDrawerTaskId: null });
+        }}
       />
 
       <AssistantDrawer
@@ -437,25 +593,28 @@ function App() {
 function buildGuideState(
   guideStep: GuideStep,
   assistantMessages: AssistantMessage[] = [],
+  viewMode: ViewMode = "stageFocus",
 ): AppState {
   const scenario = guideScenarios[guideStep.scenarioIndex];
   const phase = scenario.phases[guideStep.phaseIndex];
   const stage = workflowStages.find((item) => item.id === phase.stageId) ?? workflowStages[0];
-  const activeOrder = phase.taskOrders[guideStep.taskCursor] ?? phase.taskOrders[0];
-  const activeTask = getTaskByOrder(stage.id, activeOrder);
+  const activeTaskId = phase.taskIds[guideStep.taskCursor] ?? phase.taskIds[0] ?? stage.tasks[0].id;
+  const activeTask = getTaskById(stage.id, activeTaskId);
 
   return {
     mode: "guide",
     activeScenarioId: scenario.id,
     activeStageId: stage.id,
     activeTaskId: activeTask.id,
+    viewMode,
+    focusedStageId: viewMode === "stageFocus" ? stage.id : null,
     activeDrawerType: null,
     activeDrawerTaskId: null,
     assistantMessages,
     assistantRelatedStageId: null,
     assistantRelatedTaskId: null,
     routerSelection: scenario.label,
-    taskStatusMap: buildTaskStatusMap(stage.id, phase.taskOrders, guideStep.taskCursor),
+    taskStatusMap: buildTaskStatusMap(stage.id, activeTask.id),
     guideStep,
   };
 }
@@ -464,7 +623,7 @@ function getNextGuideStep(current: GuideStep, shortsCaptureMode = false): GuideS
   const scenario = guideScenarios[current.scenarioIndex];
   const phase = scenario.phases[current.phaseIndex];
 
-  if (current.taskCursor < phase.taskOrders.length - 1) {
+  if (current.taskCursor < phase.taskIds.length - 1) {
     return { ...current, taskCursor: current.taskCursor + 1 };
   }
 
@@ -481,27 +640,29 @@ function getNextGuideStep(current: GuideStep, shortsCaptureMode = false): GuideS
 
 function buildTaskStatusMap(
   stageId: string,
-  taskOrders: number[],
-  taskCursor: number,
+  activeTaskId: string,
 ): Record<string, TaskStatus> {
   const statusMap: Record<string, TaskStatus> = {};
   const stageTasks = allTasks.filter((task) => task.stageId === stageId);
+  const orderedTaskIds = stageTaskOrder[stageId] ?? stageTasks.map((task) => task.id);
+  const activeTaskIndex = Math.max(0, orderedTaskIds.indexOf(activeTaskId));
 
   stageTasks.forEach((task) => {
-    statusMap[task.id] = "pending";
-  });
-
-  taskOrders.forEach((order, index) => {
-    const task = getTaskByOrder(stageId, order);
-    statusMap[task.id] = index < taskCursor ? "completed" : index === taskCursor ? "running" : "pending";
+    const taskIndex = orderedTaskIds.indexOf(task.id);
+    statusMap[task.id] =
+      taskIndex < activeTaskIndex
+        ? "completed"
+        : taskIndex === activeTaskIndex
+          ? "running"
+          : "pending";
   });
 
   return statusMap;
 }
 
-function getTaskByOrder(stageId: string, order: number): WorkflowTask {
+function getTaskById(stageId: string, taskId: string): WorkflowTask {
   const stage = workflowStages.find((item) => item.id === stageId) ?? workflowStages[0];
-  return stage.tasks[order - 1] ?? stage.tasks[0];
+  return stage.tasks.find((task) => task.id === taskId) ?? stage.tasks[0];
 }
 
 function getLiveEntry(selection: string): {
@@ -519,6 +680,10 @@ function getLiveEntry(selection: string): {
   }
 
   return { selection: "AI 추천 바람", stageId: "stage-1", taskId: "stage-1-task-4", order: 4 };
+}
+
+function getQuestionKey(taskId: string, internalStepId: string) {
+  return `${taskId}:${internalStepId}`;
 }
 
 export default App;

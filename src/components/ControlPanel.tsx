@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   CheckCircle2,
   Download,
   FileText,
   Loader2,
+  Bot,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -99,6 +100,26 @@ type InteractionPrompt = {
   selectedAnswer: string;
 };
 
+type ActiveQuestionPrompt = {
+  taskId: string;
+  internalStepId: string;
+  taskTitle: string;
+  internalStepTitle: string;
+  question: string;
+  status: "waiting" | "answered";
+  answer?: string;
+  scriptedAnswer?: string;
+};
+
+type QuestionPromptRequest = {
+  taskId: string;
+  internalStepId: string;
+  taskTitle: string;
+  internalStepTitle: string;
+  question: string;
+  scriptedAnswer?: string;
+};
+
 interface LegacyTaskDetail {
   stageId: string;
   title: string;
@@ -131,6 +152,9 @@ interface ControlPanelProps {
   drawerOpen: boolean;
   autoCycle?: boolean;
   captureMode?: boolean;
+  activeQuestionPrompt?: ActiveQuestionPrompt | null;
+  questionAnswers?: Record<string, string>;
+  onQuestionPrompt?: (prompt: QuestionPromptRequest) => void;
   onClose: () => void;
 }
 
@@ -151,12 +175,16 @@ export function ControlPanel({
   drawerOpen,
   autoCycle = false,
   captureMode = false,
+  activeQuestionPrompt = null,
+  questionAnswers = {},
+  onQuestionPrompt,
   onClose,
 }: ControlPanelProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>("detail");
   const [taskPhase, setTaskPhase] = useState<PanelTab>("detail");
   const [traceCursor, setTraceCursor] = useState(0);
   const [selectedInternalStepId, setSelectedInternalStepId] = useState<string | null>(null);
+  const [activeOpenKitchenStepId, setActiveOpenKitchenStepId] = useState<string | null>(null);
   const [activeInteractionPrompt, setActiveInteractionPrompt] = useState<InteractionPrompt | null>(null);
 
   const taskArtifacts = useMemo(
@@ -167,6 +195,31 @@ export function ControlPanel({
     () => buildTaskCatalogItem(stage, task, taskDetail),
     [stage, task, taskDetail],
   );
+  const questionForThisTask =
+    activeQuestionPrompt?.taskId === task.id ? activeQuestionPrompt : null;
+  const questionWaiting = questionForThisTask?.status === "waiting";
+  const requestQuestionForStep = (step: InternalProcessStep) => {
+    if (!step.needsUserInput) return;
+    const answerKey = getQuestionKey(task.id, step.id);
+    if (questionAnswers[answerKey]) return;
+    if (
+      questionForThisTask?.status === "waiting" &&
+      questionForThisTask.internalStepId === step.id
+    ) {
+      return;
+    }
+
+    onQuestionPrompt?.({
+      taskId: task.id,
+      internalStepId: step.id,
+      taskTitle: catalogItem.title,
+      internalStepTitle: step.title,
+      question:
+        step.userQuestion ??
+        "특허 검색 범위를 넓게 유지할까요, 아니면 등록가능성을 높이기 위해 정밀하게 좁힐까요?",
+      scriptedAnswer: step.scriptedAnswer,
+    });
+  };
   const downloadArtifacts = useMemo(
     () => createDownloadArtifacts(project, stage, task, catalogItem, taskArtifacts, candidates),
     [project, stage, task, catalogItem, taskArtifacts, candidates],
@@ -179,6 +232,7 @@ export function ControlPanel({
     setTaskPhase("detail");
     setTraceCursor(0);
     setSelectedInternalStepId(null);
+    setActiveOpenKitchenStepId(null);
     setActiveInteractionPrompt(null);
 
     if (!autoCycle) return;
@@ -205,13 +259,10 @@ export function ControlPanel({
   useEffect(() => {
     if (!drawerOpen) return;
 
-    setTraceCursor(0);
     if (!autoCycle) return;
+    if (questionWaiting) return;
 
-    const maxCursor =
-      task.id === "stage-1-task-9"
-        ? Math.max(0, catalogItem.internalSteps.length - 1)
-        : Math.max(0, catalogItem.agentTrace.length - 1);
+    const maxCursor = Math.max(0, catalogItem.internalSteps.length - 1);
     const timer = window.setInterval(() => {
       setTraceCursor((current) =>
         current >= maxCursor
@@ -221,7 +272,7 @@ export function ControlPanel({
     }, task.id === "stage-1-task-9" ? 1250 : captureMode ? 620 : 430);
 
     return () => window.clearInterval(timer);
-  }, [autoCycle, captureMode, catalogItem.agentTrace.length, catalogItem.internalSteps.length, drawerOpen, task.id]);
+  }, [autoCycle, captureMode, catalogItem.agentTrace.length, catalogItem.internalSteps.length, drawerOpen, questionWaiting, task.id]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -230,8 +281,15 @@ export function ControlPanel({
     if (!currentStep) return;
 
     setSelectedInternalStepId((selected) => (autoCycle ? currentStep.id : selected ?? currentStep.id));
+    if (autoCycle && task.id === "stage-1-task-9") {
+      setActiveOpenKitchenStepId(currentStep.id);
+    }
 
-    if (autoCycle && currentStep.needsUserInput && !activeInteractionPrompt) {
+    if (autoCycle && currentStep.needsUserInput) {
+      requestQuestionForStep(currentStep);
+    }
+
+    if (autoCycle && false && task.id !== "stage-1-task-9" && currentStep.needsUserInput && !activeInteractionPrompt) {
       setActiveInteractionPrompt({
         taskId: task.id,
         subProcessId: currentStep.id,
@@ -240,7 +298,7 @@ export function ControlPanel({
         selectedAnswer: currentStep.scriptedAnswer ?? currentStep.userOptions?.[0] ?? "균형형",
       });
     }
-  }, [activeInteractionPrompt, autoCycle, catalogItem.internalSteps, drawerOpen, task.id, traceCursor]);
+  }, [activeInteractionPrompt, autoCycle, catalogItem.internalSteps, drawerOpen, questionAnswers, questionForThisTask, task.id, traceCursor]);
 
   if (!drawerOpen) {
     return null;
@@ -251,7 +309,7 @@ export function ControlPanel({
     activeTab === "download" || phaseIndex >= tabs.findIndex((tab) => tab.id === "download");
   const taskLifecycle: TaskLifecycle = !drawerOpen
     ? "idle"
-    : activeInteractionPrompt
+    : activeInteractionPrompt || questionWaiting
       ? "waitingUser"
       : activeTab === "detail"
         ? selectedInternalStepId
@@ -340,13 +398,19 @@ export function ControlPanel({
             task={task}
             traceCursor={traceCursor}
             selectedInternalStepId={selectedInternalStepId}
+            activeOpenKitchenStepId={activeOpenKitchenStepId}
+            openKitchenVisible={activeOpenKitchenStepId !== null}
+            activeQuestionPrompt={questionForThisTask}
+            questionAnswers={questionAnswers}
             onSelectInternalStep={(step) => {
               setSelectedInternalStepId(step.id);
+              setActiveOpenKitchenStepId(step.id);
               const nextCursor = catalogItem.internalSteps.findIndex((item) => item.id === step.id);
               if (nextCursor >= 0) {
                 setTraceCursor(nextCursor);
               }
-              if (step.needsUserInput) {
+              requestQuestionForStep(step);
+              if (step.needsUserInput && false && task.id !== "stage-1-task-9") {
                 setActiveInteractionPrompt({
                   taskId: task.id,
                   subProcessId: step.id,
@@ -356,6 +420,7 @@ export function ControlPanel({
                 });
               }
             }}
+            onCloseOpenKitchen={() => setActiveOpenKitchenStepId(null)}
           />
         )}
         {activeTab === "aiCheck" && <Checklist title="AI 자기점검 결과" status="통과" items={catalogItem.aiSelfCheck} />}
@@ -364,6 +429,10 @@ export function ControlPanel({
           <DownloadsTab artifacts={downloadArtifacts} downloadReady={downloadReady} />
         )}
       </div>
+
+      {questionForThisTask?.status === "waiting" && (
+        <AIQuestionPopup prompt={questionForThisTask} />
+      )}
 
       {activeInteractionPrompt && (
         <InteractionQuestionPopup
@@ -386,13 +455,23 @@ function DetailTab({
   task,
   traceCursor,
   selectedInternalStepId,
+  activeOpenKitchenStepId,
+  openKitchenVisible,
+  activeQuestionPrompt,
+  questionAnswers,
   onSelectInternalStep,
+  onCloseOpenKitchen,
 }: {
   item: TaskCatalogItem;
   task: WorkflowTask;
   traceCursor: number;
   selectedInternalStepId: string | null;
+  activeOpenKitchenStepId: string | null;
+  openKitchenVisible: boolean;
+  activeQuestionPrompt: ActiveQuestionPrompt | null;
+  questionAnswers: Record<string, string>;
   onSelectInternalStep: (step: InternalProcessStep) => void;
+  onCloseOpenKitchen: () => void;
 }) {
   const trace: AgentTraceStep[] = item.agentTrace.map((step, index) => ({
     ...step,
@@ -419,7 +498,13 @@ function DetailTab({
         steps={item.internalSteps}
         cursor={traceCursor}
         selectedStepId={selectedInternalStepId}
+        activeOpenKitchenStepId={activeOpenKitchenStepId}
+        openKitchenVisible={openKitchenVisible}
+        taskId={task.id}
+        activeQuestionPrompt={activeQuestionPrompt}
+        questionAnswers={questionAnswers}
         onSelectStep={onSelectInternalStep}
+        onCloseOpenKitchen={onCloseOpenKitchen}
       />
       <AgentTimeline steps={trace} />
       <SourcePanel steps={trace} />
@@ -453,20 +538,34 @@ function NestedProcessWorkspace({
   steps,
   cursor,
   selectedStepId,
+  activeOpenKitchenStepId,
+  openKitchenVisible,
+  taskId,
+  activeQuestionPrompt,
+  questionAnswers,
   onSelectStep,
+  onCloseOpenKitchen,
 }: {
   steps: InternalProcessStep[];
   cursor: number;
   selectedStepId: string | null;
+  activeOpenKitchenStepId: string | null;
+  openKitchenVisible: boolean;
+  taskId: string;
+  activeQuestionPrompt: ActiveQuestionPrompt | null;
+  questionAnswers: Record<string, string>;
   onSelectStep: (step: InternalProcessStep) => void;
+  onCloseOpenKitchen: () => void;
 }) {
+  const stepRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const enrichedSteps = steps.map((step, index) => ({
     ...step,
     status:
       index < cursor
         ? "completed"
         : index === cursor
-          ? step.needsUserInput
+          ? activeQuestionPrompt?.status === "waiting" &&
+            activeQuestionPrompt.internalStepId === step.id
             ? "waiting_user"
             : "running"
           : step.status,
@@ -474,9 +573,24 @@ function NestedProcessWorkspace({
   const selectedStep =
     enrichedSteps.find((step) => step.id === selectedStepId) ??
     enrichedSteps[Math.min(cursor, Math.max(enrichedSteps.length - 1, 0))];
+  const openKitchenStep =
+    enrichedSteps.find((step) => step.id === activeOpenKitchenStepId) ?? selectedStep;
+  const openKitchenAnswer = openKitchenStep
+    ? questionAnswers[getQuestionKey(taskId, openKitchenStep.id)]
+    : undefined;
   const workspaceTitle = steps.some((step) => step.id === "literature-candidates")
     ? "자료 수집 작업실"
     : "소작업 내부 처리 단계";
+
+  useEffect(() => {
+    if (!selectedStep?.id) return;
+
+    stepRefs.current[selectedStep.id]?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+      inline: "nearest",
+    });
+  }, [selectedStep?.id]);
 
   return (
     <section className="rounded-md border border-cyan-700/20 bg-slate-950 p-3 text-cyan-50 shadow-[inset_0_0_24px_rgba(8,145,178,0.18)]">
@@ -498,6 +612,9 @@ function NestedProcessWorkspace({
           return (
             <button
               key={step.id}
+              ref={(element) => {
+                stepRefs.current[step.id] = element;
+              }}
               type="button"
               onClick={() => onSelectStep(step)}
               className={[
@@ -533,42 +650,297 @@ function NestedProcessWorkspace({
         })}
       </div>
 
-      {selectedStep && (
-        <div className="mt-3 rounded-md border border-cyan-200/18 bg-cyan-50/95 p-3 text-slate-900">
-          <div className="text-sm font-bold">{selectedStep.title}</div>
-          <p className="mt-1 text-xs leading-5 text-slate-700">{selectedStep.detail}</p>
-          {selectedStep.visibleWork && selectedStep.visibleWork.length > 0 && (
-            <ul className="mt-2 grid gap-1 text-xs text-slate-700">
-              {selectedStep.visibleWork.map((work) => (
-                <li key={work} className="flex gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-700" />
-                  <span>{work}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {selectedStep.formulas && selectedStep.formulas.length > 0 && (
-            <FormulaPanel formulas={selectedStep.formulas} />
-          )}
-          {selectedStep.tables && selectedStep.tables.length > 0 && (
-            <OutputTables tables={selectedStep.tables} traceCursor={cursor + 4} />
-          )}
-          {selectedStep.needsUserInput && (
-            <div className="mt-2 rounded border border-amber-300 bg-amber-50 px-2 py-2 text-xs text-amber-900">
-              <div className="font-semibold">사용자 의도 확인</div>
-              <div className="mt-1">{selectedStep.userQuestion}</div>
-              <div className="mt-1 font-medium">선택 반영: {selectedStep.scriptedAnswer}</div>
-            </div>
-          )}
-          {selectedStep.outputSummary && (
-            <div className="mt-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-xs text-emerald-900">
-              {selectedStep.outputSummary}
-            </div>
-          )}
-        </div>
+      {openKitchenVisible && openKitchenStep && (
+        <OpenKitchenStepPanel
+          step={openKitchenStep}
+          cursor={cursor}
+          answer={openKitchenAnswer}
+          waitingForAnswer={
+            activeQuestionPrompt?.status === "waiting" &&
+            activeQuestionPrompt.internalStepId === openKitchenStep.id
+          }
+          onClose={onCloseOpenKitchen}
+        />
       )}
     </section>
   );
+}
+
+function OpenKitchenStepPanel({
+  step,
+  cursor,
+  answer,
+  waitingForAnswer,
+  onClose,
+}: {
+  step: InternalProcessStep;
+  cursor: number;
+  answer?: string;
+  waitingForAnswer?: boolean;
+  onClose: () => void;
+}) {
+  const title = getOpenKitchenTitle(step);
+
+  return (
+    <div
+      data-open-kitchen-step-id={step.id}
+      className="mt-3 rounded-lg border border-cyan-300/70 bg-cyan-50 p-3 text-slate-950 shadow-[0_0_0_1px_rgba(8,145,178,0.18),0_0_34px_rgba(8,145,178,0.22)]"
+    >
+      <div className="mb-3 flex items-start justify-between gap-3 border-b border-cyan-700/15 pb-3">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-cyan-800">
+            Open Kitchen Workspace
+          </div>
+          <div className="mt-1 text-base font-bold text-slate-950">{title}</div>
+          <p className="mt-1 text-xs leading-5 text-slate-700">{step.detail}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-md border border-cyan-700/25 bg-white px-2 py-1 text-xs font-semibold text-cyan-900 transition hover:bg-cyan-100"
+        >
+          닫기
+        </button>
+      </div>
+
+      <OpenKitchenSpecificContent step={step} />
+
+      {waitingForAnswer && (
+        <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow-[0_0_18px_rgba(251,191,36,0.2)]">
+          <div className="font-bold">사용자 의도 확인 대기</div>
+          <p className="mt-1 leading-5">
+            하단 IP 작업 시작 입력창에 답변하면 이 하위 작업의 검색 전략에 반영됩니다.
+          </p>
+        </div>
+      )}
+
+      {answer && (
+        <div className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-950">
+          <div className="font-bold">사용자 의도 반영</div>
+          <p className="mt-1 leading-5">{answer}</p>
+          <ul className="mt-2 grid gap-1 text-emerald-900">
+            <li>국내 적용 가능성이 높은 문헌을 우선 정렬합니다.</li>
+            <li>등록가능성을 높이기 위해 청구항 충돌 위험이 큰 문헌은 후순위 처리합니다.</li>
+            <li>한국 규제·인프라 조건을 검색 결과 정규화 기준에 반영합니다.</li>
+          </ul>
+        </div>
+      )}
+
+      {step.visibleWork && step.visibleWork.length > 0 && (
+        <InfoList label="작업 로그" values={step.visibleWork} />
+      )}
+      {step.formulas && step.formulas.length > 0 && <FormulaPanel formulas={step.formulas} />}
+      {step.tables && step.tables.length > 0 && <OutputTables tables={step.tables} traceCursor={cursor + 4} />}
+      {step.outputSummary && (
+        <div className="mt-3 rounded border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-xs font-medium text-emerald-900">
+          {step.outputSummary}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function OpenKitchenSpecificContent({ step }: { step: InternalProcessStep }) {
+  if (step.id === "ko-query") {
+    return (
+      <div className="grid gap-3">
+        <Info label="작업 목적" value="KIPRIS 검색에 사용할 한국어 특허 검색식을 생성합니다." />
+        <InfoList label="포함 키워드" values={["도심항공교통", "UAM", "버티포트", "착륙 순서", "슬롯 배정", "운항 절차"]} />
+        <InfoList label="제외 키워드" values={["완구", "게임", "비항공 교통", "단순 예약"]} />
+        <Info label="생성된 한국어 검색식" value={'("도심항공교통" OR "UAM" OR "버티포트") AND ("착륙 순서" OR "슬롯 배정" OR "운항 절차")'} />
+        <InfoList label="적용 데이터베이스" values={["KIPRIS"]} />
+        <InfoList label="근거원장 연결 필드" values={["searchQuerySet.ko", "queryVersion", "evidenceLedgerId"]} />
+      </div>
+    );
+  }
+
+  if (step.id === "en-query") {
+    return (
+      <div className="grid gap-3">
+        <Info label="작업 목적" value="Google Patents, USPTO, Espacenet, J-PlatPat 검색에 사용할 영어 검색식을 생성합니다." />
+        <InfoList label="포함 키워드" values={["urban air mobility", "UAM", "vertiport", "landing sequence", "slot allocation", "operation procedure"]} />
+        <InfoList label="제외 키워드" values={["toy", "simulation game", "unrelated ground traffic"]} />
+        <Info label="생성된 영어 검색식" value={'("urban air mobility" OR "UAM" OR "vertiport") AND ("landing sequence" OR "slot allocation" OR "operation procedure")'} />
+        <InfoList label="적용 데이터베이스" values={["Google Patents", "USPTO", "Espacenet", "J-PlatPat"]} />
+        <InfoList label="근거원장 연결 필드" values={["searchQuerySet.en", "expandedKeywords", "excludedKeywords"]} />
+      </div>
+    );
+  }
+
+  if (step.id === "ipc-cpc") {
+    return (
+      <OpenKitchenTable
+        title="IPC/CPC 후보"
+        columns={["후보 코드", "코드 설명", "선택 이유"]}
+        rows={[
+          ["B64F", "Ground or aircraft-carrier-deck installations", "버티포트 지상 인프라와 이착륙 절차를 포함"],
+          ["G08G", "Traffic control systems", "항공교통관리와 슬롯 배정 제어에 대응"],
+          ["G05D", "Systems for controlling position or course", "항공기 위치·경로 제어 조건을 확장 검색"],
+        ]}
+      />
+    );
+  }
+
+  if (["kipris", "google-patents", "uspto", "jplatpat"].includes(step.id)) {
+    return <SourceStatusPanel />;
+  }
+
+  if (step.id === "literature-candidates") {
+    return (
+      <OpenKitchenTable
+        title="문헌 후보 표"
+        columns={["문헌번호", "출원인", "공개일", "제목", "국가", "관련도"]}
+        rows={[
+          ["US20240123456A1", "Aero Mobility Inc.", "2024-04-11", "Vertiport landing sequence control", "US", 91],
+          ["KR20230098765A", "한국항공기술원", "2023-09-18", "도심항공교통 착륙 슬롯 배정 방법", "KR", 88],
+          ["JP2022123456A", "SkyRoute Systems", "2022-12-02", "Flight corridor allocation system", "JP", 81],
+        ]}
+      />
+    );
+  }
+
+  if (step.id === "family-normalize") {
+    return (
+      <OpenKitchenTable
+        title="정규화 요약 표"
+        columns={["패밀리 ID", "대표 문헌", "관련 문헌 수", "대표 청구항", "정규화 상태"]}
+        rows={[
+          ["FAM-UAM-001", "US20240123456A1", 4, "Claim 1 selected", "완료"],
+          ["FAM-UAM-002", "KR20230098765A", 2, "Claim 3 selected", "완료"],
+        ]}
+      />
+    );
+  }
+
+  if (step.id === "representative-claim") {
+    return (
+      <div className="grid gap-3">
+        <Info label="대표 문헌" value="US20240123456A1" />
+        <Info label="대표 청구항 후보" value="Claim 1" />
+        <InfoList label="구성요소 추출 필드" values={["기능요소: 착륙 순서 제어", "수단요소: 슬롯 배정 모듈", "데이터요소: 항공기 위치, 버티포트 가용 슬롯", "조건요소: 기상, 충돌 위험도", "효과요소: 착륙 지연 감소, 운항 안전성 향상"]} />
+      </div>
+    );
+  }
+
+  if (step.id === "evidence-ledger") {
+    return (
+      <div className="grid gap-2">
+        <Info label="근거원장 ID" value="EL-UAM-2026-0017" />
+        <Info label="데이터 기준일" value="2026-05-27" />
+        <Info label="검색식 버전" value="query-v0.1" />
+        <Info label="점수모델 버전" value="gap-score-v0.1" />
+        <Info label="저장 상태" value="연결 완료" />
+      </div>
+    );
+  }
+
+  return <Info label="작업 과정" value={step.purpose} />;
+}
+
+function SourceStatusPanel() {
+  return (
+    <div className="grid gap-2">
+      <Info label="검색식" value={'("UAM" OR "urban air mobility") AND ("vertiport slot" OR "landing sequence")'} />
+      <OpenKitchenTable
+        title="자료 소스 접근 상태"
+        columns={["자료 소스", "검색식 적용 상태", "후보 수", "검색 상태"]}
+        rows={[
+          ["KIPRIS", "적용 완료", 18, "후보 정리"],
+          ["Google Patents", "적용 완료", 42, "후보 정리"],
+          ["USPTO", "적용 완료", 15, "후보 수집"],
+          ["Espacenet", "적용 완료", 11, "패밀리 확인"],
+          ["J-PlatPat", "대기", "-", "대기"],
+        ]}
+      />
+    </div>
+  );
+}
+
+function OpenKitchenTable({
+  title,
+  columns,
+  rows,
+}: {
+  title: string;
+  columns: string[];
+  rows: Array<Array<string | number>>;
+}) {
+  return (
+    <div className="overflow-hidden rounded-md border border-cyan-700/15 bg-white">
+      <div className="border-b border-cyan-700/10 bg-cyan-100/70 px-3 py-2 text-xs font-bold text-cyan-950">
+        {title}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-left text-xs">
+          <thead className="bg-slate-100 text-slate-600">
+            <tr>
+              {columns.map((column) => (
+                <th key={column} className="whitespace-nowrap px-3 py-2 font-semibold">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.join("-")} className="border-t border-slate-100">
+                {row.map((cell, index) => (
+                  <td key={`${row.join("-")}-${index}`} className="whitespace-nowrap px-3 py-2 text-slate-800">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function getOpenKitchenTitle(step: InternalProcessStep) {
+  const titles: Record<string, string> = {
+    "ko-query": "한국어 검색식 생성 작업실",
+    "en-query": "영어 검색식 생성 작업실",
+    "ipc-cpc": "IPC/CPC 후보 생성 작업실",
+    kipris: "KIPRIS 검색 준비 작업실",
+    "google-patents": "Google Patents 검색 준비 작업실",
+    uspto: "USPTO 검색 준비 작업실",
+    jplatpat: "J-PlatPat 검색 준비 작업실",
+    "literature-candidates": "문헌 후보 수집 작업실",
+    "family-normalize": "특허 패밀리 정규화 작업실",
+    "representative-claim": "대표 청구항 선출 작업실",
+    "evidence-ledger": "근거원장 연결 작업실",
+  };
+
+  return titles[step.id] ?? `${step.title} 작업실`;
+}
+
+function AIQuestionPopup({ prompt }: { prompt: ActiveQuestionPrompt }) {
+  return (
+    <div className="fixed inset-x-4 bottom-28 z-[60] mx-auto max-w-md rounded-xl border border-amber-300/80 bg-white p-4 text-slate-950 shadow-[0_20px_70px_rgba(15,23,42,0.38),0_0_34px_rgba(251,191,36,0.22)]">
+      <div className="flex items-start gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-800">
+          <Bot className="h-5 w-5" />
+        </div>
+        <div className="min-w-0">
+          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-700">
+            AI 작업 질문
+          </div>
+          <div className="mt-1 text-sm font-bold text-slate-950">{prompt.taskTitle}</div>
+          <div className="text-xs text-slate-600">{prompt.internalStepTitle}</div>
+        </div>
+      </div>
+      <p className="mt-3 text-sm leading-6 text-slate-800">{prompt.question}</p>
+      <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+        아래 입력창에 답변하면 현재 작업에 반영됩니다.
+      </div>
+    </div>
+  );
+}
+
+function getQuestionKey(taskId: string, internalStepId: string) {
+  return `${taskId}:${internalStepId}`;
 }
 
 function InteractionQuestionPopup({

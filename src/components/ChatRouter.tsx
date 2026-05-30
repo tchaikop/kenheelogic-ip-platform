@@ -1,5 +1,5 @@
 import { Send, Sparkles } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Artifact, Candidate, Project } from "../types/workflow";
 
 export interface AssistantResponse {
@@ -9,11 +9,24 @@ export interface AssistantResponse {
   relatedTaskId?: string;
 }
 
+export interface ActiveQuestionPrompt {
+  taskId: string;
+  internalStepId: string;
+  taskTitle: string;
+  internalStepTitle: string;
+  question: string;
+  status: "waiting" | "answered";
+  answer?: string;
+  scriptedAnswer?: string;
+}
+
 interface ChatRouterProps {
   mode: string;
   onModeChange: (mode: string) => void;
   onActivate: () => void;
   onAssistantQuestion: (response: AssistantResponse) => void;
+  activeQuestionPrompt?: ActiveQuestionPrompt | null;
+  onQuestionAnswer?: (answer: string) => void;
   project: Project;
   candidates: Candidate[];
   artifacts: Artifact[];
@@ -29,6 +42,8 @@ export function ChatRouter({
   onModeChange,
   onActivate,
   onAssistantQuestion,
+  activeQuestionPrompt = null,
+  onQuestionAnswer,
   project,
   candidates,
   artifacts,
@@ -42,6 +57,7 @@ export function ChatRouter({
     () => artifacts.filter((artifact) => artifact.format === "DOCX"),
     [artifacts],
   );
+  const waitingForWorkAnswer = activeQuestionPrompt?.status === "waiting";
   const capturePrompt = "아이디어는 없고, 출원 가능성이 높은 특허 공백을 추천받고 싶습니다.";
 
   const resizeInput = () => {
@@ -56,6 +72,13 @@ export function ChatRouter({
     if (!trimmed) return;
 
     onActivate();
+    if (waitingForWorkAnswer && onQuestionAnswer) {
+      onQuestionAnswer(trimmed);
+      setInput("");
+      window.requestAnimationFrame(resizeInput);
+      return;
+    }
+
     onAssistantQuestion(
       buildAssistantResponse(trimmed, project, candidates, docxArtifacts),
     );
@@ -63,10 +86,32 @@ export function ChatRouter({
     window.requestAnimationFrame(resizeInput);
   };
 
+  useEffect(() => {
+    if (!waitingForWorkAnswer) return;
+    if (walkthroughMode) return;
+
+    textareaRef.current?.focus({ preventScroll: true });
+    window.requestAnimationFrame(resizeInput);
+  }, [waitingForWorkAnswer, walkthroughMode, activeQuestionPrompt?.internalStepId]);
+
+  const displayedValue =
+    input ||
+    (walkthroughMode
+      ? walkthroughInputText ?? activeQuestionPrompt?.scriptedAnswer ?? capturePrompt
+      : "");
+  const placeholder = waitingForWorkAnswer
+    ? "AI 질문에 답변해 주세요..."
+    : "?뱁뿀?뷀븯怨??띠? 遺꾩빞???꾩씠?붿뼱瑜??낅젰?섏꽭??";
+
   return (
     <section
       onPointerDown={onActivate}
-      className="rounded-lg border border-cyan-100/60 bg-cyan-900/45 p-4 shadow-[0_0_0_1px_rgba(103,232,249,0.22),0_0_46px_rgba(20,184,166,0.28)] backdrop-blur"
+      className={[
+        "rounded-lg border bg-cyan-900/45 p-4 backdrop-blur",
+        waitingForWorkAnswer
+          ? "border-amber-200/80 shadow-[0_0_0_1px_rgba(251,191,36,0.38),0_0_56px_rgba(251,191,36,0.35)]"
+          : "border-cyan-100/60 shadow-[0_0_0_1px_rgba(103,232,249,0.22),0_0_46px_rgba(20,184,166,0.28)]",
+      ].join(" ")}
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
@@ -94,10 +139,16 @@ export function ChatRouter({
         </div>
       </div>
 
+      {waitingForWorkAnswer && (
+        <div className="mt-3 rounded-md border border-amber-200/60 bg-amber-100/15 px-3 py-2 text-xs font-semibold text-amber-50">
+          AI 질문 답변 대기 · 아래 입력창 답변이 현재 작업에 반영됩니다.
+        </div>
+      )}
+
       <div className="mt-3 grid gap-2 lg:grid-cols-[minmax(0,1fr)_auto]">
         <textarea
           ref={textareaRef}
-          value={input || (walkthroughMode ? walkthroughInputText ?? capturePrompt : "")}
+          value={displayedValue}
           rows={1}
           onChange={(event) => {
             onActivate();
@@ -108,17 +159,27 @@ export function ChatRouter({
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
-              ask(input || (walkthroughMode ? walkthroughInputText ?? capturePrompt : ""));
+              ask(displayedValue);
             }
           }}
           placeholder="특허화하고 싶은 분야나 아이디어를 입력하세요."
-          className="max-h-32 min-h-10 min-w-0 resize-none overflow-y-auto rounded-md border border-cyan-100/55 bg-cyan-50/95 px-3 py-2.5 text-sm leading-5 text-slate-950 outline-none placeholder:text-slate-500 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]"
+          className={[
+            "max-h-32 min-h-10 min-w-0 resize-none overflow-y-auto rounded-md border bg-cyan-50/95 px-3 py-2.5 text-sm leading-5 text-slate-950 outline-none placeholder:text-slate-500 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]",
+            waitingForWorkAnswer
+              ? "border-amber-300 ring-2 ring-amber-200/60"
+              : "border-cyan-100/55",
+          ].join(" ")}
           aria-label="Platform command input"
         />
         <button
           type="button"
-          onClick={() => ask(input || (walkthroughMode ? walkthroughInputText ?? capturePrompt : ""))}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-cyan-100/70 bg-cyan-200 px-3 text-sm font-semibold text-slate-950 shadow-glow transition hover:bg-cyan-100"
+          onClick={() => ask(displayedValue)}
+          className={[
+            "inline-flex h-10 items-center justify-center gap-2 rounded-md border px-3 text-sm font-semibold text-slate-950 shadow-glow transition",
+            waitingForWorkAnswer
+              ? "border-amber-100/80 bg-amber-200 hover:bg-amber-100"
+              : "border-cyan-100/70 bg-cyan-200 hover:bg-cyan-100",
+          ].join(" ")}
           aria-label="Ask platform console"
         >
           <Send className="h-4 w-4" />

@@ -4,7 +4,7 @@ import { StageCard } from "./StageCard";
 
 interface StageBoardProps {
   stages: WorkflowStage[];
-  selectedStageId: string;
+  selectedStageId: string | null;
   selectedTaskId: string;
   activeTaskIds: string[];
   taskStatusMap: Record<string, TaskStatus>;
@@ -23,6 +23,8 @@ export const StageBoard = forwardRef<HTMLElement, StageBoardProps>(function Stag
   onSelectStage,
   onSelectTask,
 }, ref) {
+  const hasFocusedStage = selectedStageId !== null;
+
   return (
     <section
       ref={ref}
@@ -58,7 +60,7 @@ export const StageBoard = forwardRef<HTMLElement, StageBoardProps>(function Stag
 
       <div className="relative flex flex-col gap-3 md:min-h-[390px] md:flex-row md:items-center md:justify-center">
         {stages.map((stage, index) => {
-          const active = stage.id === selectedStageId;
+          const active = hasFocusedStage && stage.id === selectedStageId;
           const displayStage: WorkflowStage = {
             ...stage,
             status: active ? "running" : "pending",
@@ -74,15 +76,17 @@ export const StageBoard = forwardRef<HTMLElement, StageBoardProps>(function Stag
               className={[
                 "transition-all duration-700 ease-out md:basis-[14%]",
                 active ? "md:z-30 md:basis-[50%] md:-translate-y-2" : "",
-                !active ? "md:z-0 md:max-w-[170px]" : "",
-                !active && (index === 0 || index === 3) ? "md:translate-y-16" : "",
-                !active && index !== 0 && index !== 3 ? "md:-translate-y-10" : "",
+                hasFocusedStage && !active ? "md:z-0 md:max-w-[170px]" : "",
+                hasFocusedStage && !active && (index === 0 || index === 3) ? "md:translate-y-16" : "",
+                hasFocusedStage && !active && index !== 0 && index !== 3 ? "md:-translate-y-10" : "",
+                !hasFocusedStage && (index === 0 || index === 3) ? "md:translate-y-10" : "",
+                !hasFocusedStage && index !== 0 && index !== 3 ? "md:-translate-y-6" : "",
               ].join(" ")}
             >
               <StageCard
                 stage={displayStage}
                 active={active}
-                dimmed={!active}
+                dimmed={hasFocusedStage && !active}
                 selectedTaskId={selectedTaskId}
                 activeTaskIds={active ? activeTaskIds : []}
                 onSelectStage={() => onSelectStage(stage.id)}

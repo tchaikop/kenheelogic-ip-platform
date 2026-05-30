@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { WorkflowStage } from "../types/workflow";
 import { statusClass, statusLabel } from "./statusStyles";
 
@@ -30,6 +31,18 @@ export function StageCard({
   const running = stage.status === "running" || active;
   const footerTitle = stageFooterTitles[stage.order] ?? stage.title;
   const previewTasks = getPreviewTasks(stage, activeTaskIds, active);
+  const taskButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (!active) return;
+
+    const button = taskButtonRefs.current[selectedTaskId];
+    button?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+      inline: "nearest",
+    });
+  }, [active, selectedTaskId]);
 
   return (
     <article
@@ -91,6 +104,10 @@ export function StageCard({
           return (
             <button
               key={task.id}
+              data-task-button-id={task.id}
+              ref={(element) => {
+                taskButtonRefs.current[task.id] = element;
+              }}
               type="button"
               onClick={(event) => {
                 event.stopPropagation();
