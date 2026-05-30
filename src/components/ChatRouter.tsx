@@ -100,8 +100,8 @@ export function ChatRouter({
       ? walkthroughInputText ?? activeQuestionPrompt?.scriptedAnswer ?? capturePrompt
       : "");
   const placeholder = waitingForWorkAnswer
-    ? "AI 질문에 답변해 주세요..."
-    : "?뱁뿀?뷀븯怨??띠? 遺꾩빞???꾩씠?붿뼱瑜??낅젰?섏꽭??";
+    ? "\u0041\u0049 \uc9c8\ubb38\uc5d0 \ub2f5\ubcc0\ud558\uc138\uc694. \uc608: \uad6d\ub0b4 \uc801\uc6a9 \uac00\ub2a5\uc131\uacfc \ub4f1\ub85d\uac00\ub2a5\uc131\uc744 \uc6b0\uc120\ud574 \uc881\ud600\uc918."
+    : "\ud2b9\ud5c8\ud654\ud558\uace0 \uc2f6\uc740 \ubd84\uc57c\ub098 \uc544\uc774\ub514\uc5b4\ub97c \uc785\ub825\ud558\uc138\uc694.";
 
   return (
     <section
@@ -162,11 +162,7 @@ export function ChatRouter({
               ask(displayedValue);
             }
           }}
-          {...{
-            placeholder: waitingForWorkAnswer
-              ? "AI 질문에 답변하세요. 예: 국내 적용 가능성과 등록가능성을 우선해 좁혀줘."
-              : "특허화하고 싶은 분야나 아이디어를 입력하세요.",
-          }}
+          placeholder={placeholder}
           className={[
             "max-h-32 min-h-10 min-w-0 resize-none overflow-y-auto rounded-md border bg-cyan-50/95 px-3 py-2.5 text-sm leading-5 text-slate-950 outline-none placeholder:text-slate-500 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]",
             waitingForWorkAnswer

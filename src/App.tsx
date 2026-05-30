@@ -719,6 +719,14 @@ function App() {
       ? "한국 적용 가능성을 우선하고, 등록가능성을 높이는 방향으로 정밀하게 좁혀줘."
       : "아이디어는 없고, 출원 가능성이 높은 특허 공백을 추천받고 싶습니다.";
 
+  const forcedOpenKitchenStepId =
+    appState.mode === "guide" &&
+    (currentDemoStep.type === "aiQuestion" || currentDemoStep.type === "chatAnswer")
+      ? currentDemoStep.type === "aiQuestion"
+        ? currentDemoStep.internalStepId
+        : activeQuestionPrompt?.internalStepId ?? "search-intent-check"
+      : null;
+
   return (
     <main
       className={[
@@ -792,6 +800,7 @@ function App() {
         captureMode={shortsCaptureMode}
         activeQuestionPrompt={activeQuestionPrompt}
         questionAnswers={questionAnswers}
+        forcedOpenKitchenStepId={forcedOpenKitchenStepId}
         onQuestionPrompt={handleQuestionPrompt}
         onClose={() => {
           clearWorkQuestion();

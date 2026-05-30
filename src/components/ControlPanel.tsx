@@ -108,6 +108,7 @@ interface ControlPanelProps {
   drawerOpen: boolean;
   autoCycle?: boolean;
   captureMode?: boolean;
+  forcedOpenKitchenStepId?: string | null;
   activeQuestionPrompt?: ActiveQuestionPrompt | null;
   questionAnswers?: Record<string, string>;
   onQuestionPrompt?: (prompt: QuestionPromptRequest) => void;
@@ -131,6 +132,7 @@ export function ControlPanel({
   drawerOpen,
   autoCycle = false,
   captureMode = false,
+  forcedOpenKitchenStepId = null,
   activeQuestionPrompt = null,
   questionAnswers = {},
   onQuestionPrompt,
@@ -166,6 +168,17 @@ export function ControlPanel({
     () => createDownloadArtifacts(project, stage, task, catalogItem, taskArtifacts, candidates),
     [project, stage, task, catalogItem, taskArtifacts, candidates],
   );
+
+  useEffect(() => {
+    if (!drawerOpen || !autoCycle || !forcedOpenKitchenStepId) return;
+    const forcedStep = catalogItem.internalSteps.find((step) => step.id === forcedOpenKitchenStepId);
+    if (!forcedStep) return;
+
+    setSelectedInternalStepId(forcedStep.id);
+    setActiveOpenKitchenStepId(forcedStep.id);
+    const forcedCursor = catalogItem.internalSteps.findIndex((step) => step.id === forcedStep.id);
+    if (forcedCursor >= 0) setTraceCursor(forcedCursor);
+  }, [autoCycle, catalogItem.internalSteps, drawerOpen, forcedOpenKitchenStepId]);
 
   const requestQuestionForStep = (step: InternalProcessStep) => {
     if (!step.needsUserInput) return;
@@ -240,14 +253,14 @@ export function ControlPanel({
 
     setSelectedInternalStepId((selected) => (autoCycle ? currentStep.id : selected ?? currentStep.id));
 
-    if (autoCycle) {
+    if (autoCycle && !forcedOpenKitchenStepId) {
       setActiveOpenKitchenStepId(currentStep.id);
     }
 
     if (autoCycle && currentStep.needsUserInput) {
       requestQuestionForStep(currentStep);
     }
-  }, [autoCycle, catalogItem.internalSteps, drawerOpen, questionAnswers, questionForThisTask, task.id, traceCursor]);
+  }, [autoCycle, catalogItem.internalSteps, drawerOpen, forcedOpenKitchenStepId, questionAnswers, questionForThisTask, task.id, traceCursor]);
 
   if (!drawerOpen) return null;
 
@@ -645,7 +658,32 @@ function createStep(
     detail,
     ...questionDefaults,
     ...options,
+    ...getStage4QuestionDefaults(id),
   };
+}
+
+function getStage4QuestionDefaults(id: string): Partial<InternalProcessStep> {
+  if (id === "confidentiality-split") {
+    return {
+      needsUserInput: true,
+      userQuestion:
+        "외부 제안서에는 어느 정도까지 기술 구성을 공개할까요? 비기밀 효과 중심으로만 공개할까요, 아니면 적용시장과 핵심 구성 일부까지 포함할까요?",
+      scriptedAnswer:
+        "비기밀 효과와 적용시장 중심으로 공개하고, 핵심 구성은 보호 정보로 분리해줘.",
+    };
+  }
+
+  if (id === "one-pager") {
+    return {
+      needsUserInput: true,
+      userQuestion:
+        "1페이지 제안서는 기술 깊이를 강조할까요, 아니면 시장성과 협업 가능성을 더 강조할까요?",
+      scriptedAnswer:
+        "시장성과 협업 가능성을 우선 강조하고, 기술 깊이는 비기밀 범위 안에서만 정리해줘.",
+    };
+  }
+
+  return {};
 }
 
 function buildTaskCatalogItem(
