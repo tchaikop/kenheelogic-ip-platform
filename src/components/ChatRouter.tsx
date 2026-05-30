@@ -162,7 +162,11 @@ export function ChatRouter({
               ask(displayedValue);
             }
           }}
-          placeholder="특허화하고 싶은 분야나 아이디어를 입력하세요."
+          {...{
+            placeholder: waitingForWorkAnswer
+              ? "AI 질문에 답변하세요. 예: 국내 적용 가능성과 등록가능성을 우선해 좁혀줘."
+              : "특허화하고 싶은 분야나 아이디어를 입력하세요.",
+          }}
           className={[
             "max-h-32 min-h-10 min-w-0 resize-none overflow-y-auto rounded-md border bg-cyan-50/95 px-3 py-2.5 text-sm leading-5 text-slate-950 outline-none placeholder:text-slate-500 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]",
             waitingForWorkAnswer
@@ -170,6 +174,7 @@ export function ChatRouter({
               : "border-cyan-100/55",
           ].join(" ")}
           aria-label="Platform command input"
+          data-current-placeholder={placeholder}
         />
         <button
           type="button"
@@ -364,3 +369,4 @@ export function buildAssistantResponse(
 function includesAny(text: string, keywords: string[]) {
   return keywords.some((keyword) => text.includes(keyword.toLowerCase()));
 }
+

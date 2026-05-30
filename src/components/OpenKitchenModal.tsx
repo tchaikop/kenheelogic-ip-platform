@@ -121,8 +121,12 @@ export function OpenKitchenModal({
           {scene === "draft" && <DraftScene />}
           {scene === "package" && <PackageScene />}
 
+          {waitingForAnswer && <WaitingForAnswerCard />}
+
+          {answer && <AnswerReflectionCard answer={answer} scene={scene} />}
+
           {waitingForAnswer && (
-            <div className="rounded-lg border border-amber-300/75 bg-amber-100 px-3 py-2 text-xs text-amber-950 shadow-[0_0_24px_rgba(251,191,36,0.22)]">
+            <div className="hidden rounded-lg border border-amber-300/75 bg-amber-100 px-3 py-2 text-xs text-amber-950 shadow-[0_0_24px_rgba(251,191,36,0.22)]">
               <div className="font-bold">사용자 의도 확인 대기</div>
               <p className="mt-1 leading-5">
                 하단 IP 작업 시작 입력창에 답변하면 이 하위 작업의 처리 전략에 반영됩니다.
@@ -131,7 +135,7 @@ export function OpenKitchenModal({
           )}
 
           {answer && (
-            <div className="rounded-lg border border-emerald-300/80 bg-emerald-100 px-3 py-2 text-xs text-emerald-950">
+            <div className="hidden rounded-lg border border-emerald-300/80 bg-emerald-100 px-3 py-2 text-xs text-emerald-950">
               <div className="font-bold">사용자 의도 반영</div>
               <p className="mt-1 leading-5">{answer}</p>
               <ul className="mt-2 grid gap-1">
@@ -149,6 +153,76 @@ export function OpenKitchenModal({
           )}
         </div>
       </section>
+    </div>
+  );
+}
+
+function WaitingForAnswerCard() {
+  return (
+    <div className="rounded-xl border border-amber-300/80 bg-amber-100 px-4 py-3 text-xs text-amber-950 shadow-[0_0_30px_rgba(251,191,36,0.24)]">
+      <div className="font-black">사용자 의도 확인 대기</div>
+      <p className="mt-1 leading-5">
+        하단 IP 작업 시작 입력창에 답변하면 현재 하위작업의 처리 방향에 반영됩니다.
+      </p>
+      <div className="mt-2 inline-flex rounded-full border border-amber-400/55 bg-white/55 px-2 py-1 text-[11px] font-semibold">
+        답변 대기 → 입력 반영 → 작업 계속 진행
+      </div>
+    </div>
+  );
+}
+
+function AnswerReflectionCard({
+  answer,
+  scene,
+}: {
+  answer: string;
+  scene: OpenKitchenScene;
+}) {
+  const impacts: Record<OpenKitchenScene, string[]> = {
+    search: [
+      "국내 적용 가능성이 높은 문헌을 우선 정렬합니다.",
+      "청구항 충돌 위험이 큰 문헌은 후순위 처리합니다.",
+      "한국 규제·인프라 조건을 결과 정규화 기준에 반영합니다.",
+    ],
+    calculate: [
+      "사용자 의도를 점수 항목의 우선순위 보정 기준에 반영합니다.",
+      "국내 적용 공백 벡터와 청구항 비충돌 점수를 함께 재확인합니다.",
+      "최종 후보 랭킹 반영 전 근거원장 연결 상태를 재검증합니다.",
+    ],
+    draft: [
+      "독립항 범위와 종속항 보강 방향을 사용자 답변 기준으로 조정합니다.",
+      "등록가능성을 높이는 구성요소를 명세서 구조에 우선 배치합니다.",
+      "청구항 방향과 실시예 설명의 연결성을 다시 점검합니다.",
+    ],
+    package: [
+      "외부 공개 가능한 설명과 보호해야 할 기술 구성을 분리합니다.",
+      "비기밀 제안서의 표현 범위를 사용자 답변 기준으로 조정합니다.",
+      "기술거래 자료 배포 전 민감 정보 노출 여부를 재확인합니다.",
+    ],
+  };
+
+  return (
+    <div className="rounded-xl border border-emerald-300/80 bg-emerald-100 px-4 py-3 text-xs text-emerald-950 shadow-[0_0_30px_rgba(52,211,153,0.18)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="font-black">사용자 의도 반영</div>
+        <span className="rounded-full border border-emerald-500/45 bg-white/60 px-2 py-1 text-[11px] font-semibold">
+          입력 반영 완료
+        </span>
+      </div>
+      <p className="mt-2 rounded-lg border border-emerald-400/35 bg-white/70 px-3 py-2 leading-5">
+        {answer}
+      </p>
+      <ul className="mt-3 grid gap-1.5">
+        {impacts[scene].map((impact) => (
+          <li key={impact} className="flex gap-2 leading-5">
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+            <span>{impact}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 rounded-lg border border-emerald-400/35 bg-emerald-50 px-3 py-2 font-semibold">
+        입력 반영 완료 → 검색 조건 재정렬 → 다음 검증 단계 준비
+      </div>
     </div>
   );
 }

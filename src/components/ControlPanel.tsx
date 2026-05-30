@@ -522,9 +522,9 @@ function NestedProcessWorkspace({
 
 function AIQuestionPopup({ prompt }: { prompt: ActiveQuestionPrompt }) {
   return (
-    <div className="fixed inset-x-4 bottom-28 z-[60] mx-auto max-w-md rounded-xl border border-amber-300/80 bg-white p-4 text-slate-950 shadow-[0_20px_70px_rgba(15,23,42,0.38),0_0_34px_rgba(251,191,36,0.22)]">
+    <div className="fixed inset-x-4 bottom-28 z-[90] mx-auto max-w-md rounded-2xl border border-amber-300/90 bg-white p-4 text-slate-950 shadow-[0_24px_80px_rgba(15,23,42,0.45),0_0_44px_rgba(251,191,36,0.3)]">
       <div className="flex items-start gap-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-800">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-100 text-amber-800 shadow-[0_0_22px_rgba(251,191,36,0.35)]">
           <Bot className="h-5 w-5" />
         </div>
         <div className="min-w-0">
@@ -534,6 +534,9 @@ function AIQuestionPopup({ prompt }: { prompt: ActiveQuestionPrompt }) {
           <div className="mt-1 text-sm font-bold text-slate-950">{prompt.taskTitle}</div>
           <div className="text-xs text-slate-600">{prompt.internalStepTitle}</div>
         </div>
+      </div>
+      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-black text-amber-900">
+        AI 작업 질문 · 하단 입력창 답변 대기
       </div>
       <p className="mt-3 text-sm leading-6 text-slate-800">{prompt.question}</p>
       <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
@@ -625,12 +628,22 @@ function createStep(
   detail: string,
   options: Partial<InternalProcessStep> = {},
 ): InternalProcessStep {
+  const questionDefaults: Partial<InternalProcessStep> =
+    id === "one-pager" || id === "confidentiality-split"
+      ? {
+          needsUserInput: true,
+          userQuestion: "외부 제안서에는 어느 정도까지 기술 구성을 공개할까요?",
+          scriptedAnswer: "비기밀 공개형으로 유지하고, 핵심 청구항 구조는 보호 정보로 분리해줘.",
+        }
+      : {};
+
   return {
     id,
     title,
     purpose,
     status: "pending",
     detail,
+    ...questionDefaults,
     ...options,
   };
 }
