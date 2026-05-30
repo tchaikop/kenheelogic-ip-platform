@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import type { Artifact, Candidate, Project, WorkflowStage, WorkflowTask } from "../types/workflow";
+import { OpenKitchenModal } from "./OpenKitchenModal";
 import { statusClass, statusLabel } from "./statusStyles";
 
 type PanelTab = "detail" | "aiCheck" | "ruleCheck" | "download";
@@ -198,6 +199,13 @@ export function ControlPanel({
   const questionForThisTask =
     activeQuestionPrompt?.taskId === task.id ? activeQuestionPrompt : null;
   const questionWaiting = questionForThisTask?.status === "waiting";
+  const openKitchenStep =
+    activeOpenKitchenStepId
+      ? catalogItem.internalSteps.find((step) => step.id === activeOpenKitchenStepId) ?? null
+      : null;
+  const openKitchenAnswer = openKitchenStep
+    ? questionAnswers[getQuestionKey(task.id, openKitchenStep.id)]
+    : undefined;
   const requestQuestionForStep = (step: InternalProcessStep) => {
     if (!step.needsUserInput) return;
     const answerKey = getQuestionKey(task.id, step.id);
@@ -324,6 +332,7 @@ export function ControlPanel({
               : "opened";
 
   return (
+    <>
     <aside
       data-capture-focus="drawer"
       data-task-lifecycle={taskLifecycle}
@@ -447,6 +456,17 @@ export function ControlPanel({
         />
       )}
     </aside>
+    <OpenKitchenModal
+      open={activeOpenKitchenStepId !== null}
+      step={openKitchenStep}
+      answer={openKitchenAnswer}
+      waitingForAnswer={
+        questionForThisTask?.status === "waiting" &&
+        questionForThisTask.internalStepId === openKitchenStep?.id
+      }
+      onClose={() => setActiveOpenKitchenStepId(null)}
+    />
+    </>
   );
 }
 
@@ -573,11 +593,6 @@ function NestedProcessWorkspace({
   const selectedStep =
     enrichedSteps.find((step) => step.id === selectedStepId) ??
     enrichedSteps[Math.min(cursor, Math.max(enrichedSteps.length - 1, 0))];
-  const openKitchenStep =
-    enrichedSteps.find((step) => step.id === activeOpenKitchenStepId) ?? selectedStep;
-  const openKitchenAnswer = openKitchenStep
-    ? questionAnswers[getQuestionKey(taskId, openKitchenStep.id)]
-    : undefined;
   const workspaceTitle = steps.some((step) => step.id === "literature-candidates")
     ? "자료 수집 작업실"
     : "소작업 내부 처리 단계";
@@ -649,19 +664,6 @@ function NestedProcessWorkspace({
           );
         })}
       </div>
-
-      {openKitchenVisible && openKitchenStep && (
-        <OpenKitchenStepPanel
-          step={openKitchenStep}
-          cursor={cursor}
-          answer={openKitchenAnswer}
-          waitingForAnswer={
-            activeQuestionPrompt?.status === "waiting" &&
-            activeQuestionPrompt.internalStepId === openKitchenStep.id
-          }
-          onClose={onCloseOpenKitchen}
-        />
-      )}
     </section>
   );
 }
