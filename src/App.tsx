@@ -42,6 +42,30 @@ interface GuideStep {
   taskCursor: number;
 }
 
+type DemoStep =
+  | { type: "hero"; duration: number }
+  | { type: "chat"; text: string; duration: number }
+  | { type: "stage"; stageId: string; taskId: string; duration: number }
+  | { type: "taskDrawer"; taskId: string; duration: number }
+  | { type: "internalStep"; taskId: string; internalStepId: string; duration: number }
+  | {
+      type: "openKitchen";
+      taskId: string;
+      internalStepId: string;
+      scene: "search" | "calculate" | "draft";
+      duration: number;
+    }
+  | {
+      type: "aiQuestion";
+      taskId: string;
+      internalStepId: string;
+      question: string;
+      duration: number;
+    }
+  | { type: "chatAnswer"; text: string; duration: number }
+  | { type: "completeStage"; stageId: string; duration: number }
+  | { type: "ready"; duration: number };
+
 interface AppState {
   mode: RunMode;
   activeScenarioId: ScenarioId;
@@ -85,6 +109,57 @@ const guideScenarios: GuideScenario[] = [
 ];
 
 const initialGuideStep: GuideStep = { scenarioIndex: 0, phaseIndex: 0, taskCursor: 0 };
+const legacyGuideTimersEnabled = false;
+
+const aiRecommendationDemoSteps: DemoStep[] = [
+  { type: "hero", duration: 2200 },
+  {
+    type: "chat",
+    text: "아이디어는 없고, 출원 가능성이 높은 특허 공백을 추천받고 싶습니다.",
+    duration: 2600,
+  },
+  { type: "stage", stageId: "stage-1", taskId: "stage-1-task-1", duration: 1200 },
+  { type: "stage", stageId: "stage-1", taskId: "stage-1-task-6", duration: 1200 },
+  { type: "stage", stageId: "stage-1", taskId: "stage-1-task-9", duration: 1200 },
+  { type: "taskDrawer", taskId: "stage-1-task-9", duration: 1200 },
+  {
+    type: "internalStep",
+    taskId: "stage-1-task-9",
+    internalStepId: "google-patents",
+    duration: 1000,
+  },
+  {
+    type: "openKitchen",
+    taskId: "stage-1-task-9",
+    internalStepId: "google-patents",
+    scene: "search",
+    duration: 4200,
+  },
+  {
+    type: "aiQuestion",
+    taskId: "stage-1-task-9",
+    internalStepId: "search-intent-check",
+    question:
+      "특허 검색 범위를 넓게 유지해 후보를 많이 확보할까요, 아니면 국내 적용 가능성과 등록가능성을 우선해서 좁힐까요?",
+    duration: 2400,
+  },
+  {
+    type: "chatAnswer",
+    text: "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘.",
+    duration: 2600,
+  },
+  { type: "completeStage", stageId: "stage-1", duration: 1200 },
+  { type: "stage", stageId: "stage-2", taskId: "stage-2-task-1", duration: 1400 },
+  { type: "stage", stageId: "stage-2", taskId: "stage-2-task-3", duration: 1400 },
+  { type: "completeStage", stageId: "stage-2", duration: 900 },
+  { type: "stage", stageId: "stage-3", taskId: "stage-3-task-1", duration: 1400 },
+  { type: "stage", stageId: "stage-3", taskId: "stage-3-task-3", duration: 1400 },
+  { type: "completeStage", stageId: "stage-3", duration: 900 },
+  { type: "stage", stageId: "stage-4", taskId: "stage-4-task-1", duration: 1400 },
+  { type: "stage", stageId: "stage-4", taskId: "stage-4-task-3", duration: 1400 },
+  { type: "completeStage", stageId: "stage-4", duration: 900 },
+  { type: "ready", duration: 1200 },
+];
 
 function App() {
   const heroRef = useRef<HTMLDivElement | null>(null);
@@ -92,8 +167,9 @@ function App() {
   const chatRef = useRef<HTMLDivElement | null>(null);
   const suppressNextManualActionRef = useRef(false);
   const [appState, setAppState] = useState<AppState>(() =>
-    buildGuideState(initialGuideStep, [], "heroIntro"),
+    buildDemoState(aiRecommendationDemoSteps[0], []),
   );
+  const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [activeQuestionPrompt, setActiveQuestionPrompt] =
     useState<ActiveQuestionPrompt | null>(null);
   const [questionAnswers, setQuestionAnswers] = useState<Record<string, string>>({});
@@ -103,6 +179,7 @@ function App() {
     return new URLSearchParams(window.location.search).get("capture") === "shorts";
   }, []);
   const walkthroughMode = appState.mode === "guide";
+  const currentDemoStep = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
 
   const enterManualReadyMode = useCallback(() => {
     let enteredFromGuide = false;
@@ -126,6 +203,7 @@ function App() {
         : current,
     );
     if (enteredFromGuide) {
+      setDemoStepIndex(0);
       setActiveQuestionPrompt(null);
       setQuestionAnswers({});
       suppressNextManualActionRef.current = true;
@@ -164,6 +242,55 @@ function App() {
   useEffect(() => {
     if (appState.mode !== "guide") return;
 
+    const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
+    setAppState((current) =>
+      current.mode === "guide" ? buildDemoState(step, current.assistantMessages) : current,
+    );
+
+    if (step.type === "aiQuestion") {
+      const task = allTasks.find((item) => item.id === step.taskId) ?? allTasks[0];
+      setActiveQuestionPrompt({
+        taskId: task.id,
+        internalStepId: step.internalStepId,
+        taskTitle: task.name,
+        internalStepTitle: "검색 범위 의도 확인",
+        question: step.question,
+        status: "waiting",
+        scriptedAnswer: aiRecommendationDemoSteps.find(
+          (item): item is Extract<DemoStep, { type: "chatAnswer" }> =>
+            item.type === "chatAnswer",
+        )?.text,
+      });
+      return;
+    }
+
+    if (step.type === "ready") {
+      setActiveQuestionPrompt(null);
+      setQuestionAnswers({});
+      return;
+    }
+
+    if (step.type !== "chatAnswer") {
+      setActiveQuestionPrompt(null);
+    }
+  }, [appState.mode, demoStepIndex]);
+
+  useEffect(() => {
+    if (appState.mode !== "guide") return;
+    const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
+    const timer = window.setTimeout(() => {
+      setDemoStepIndex((current) =>
+        current >= aiRecommendationDemoSteps.length - 1 ? current : current + 1,
+      );
+    }, step.duration);
+
+    return () => window.clearTimeout(timer);
+  }, [appState.mode, demoStepIndex]);
+
+  useEffect(() => {
+    if (appState.mode !== "guide") return;
+    if (!legacyGuideTimersEnabled) return;
+
     if (appState.viewMode === "heroIntro") {
       const timer = window.setTimeout(() => {
         setAppState((current) =>
@@ -195,6 +322,7 @@ function App() {
 
   useEffect(() => {
     if (appState.mode !== "guide") return;
+    if (!legacyGuideTimersEnabled) return;
     if (appState.viewMode !== "stageFocus") return;
     if (appState.activeDrawerType !== null) return;
 
@@ -218,6 +346,7 @@ function App() {
 
   useEffect(() => {
     if (appState.mode !== "guide") return;
+    if (!legacyGuideTimersEnabled) return;
     if (appState.viewMode !== "stageFocus") return;
 
     const taskId = appState.activeTaskId;
@@ -536,16 +665,17 @@ function App() {
   useEffect(() => {
     if (appState.mode !== "guide") return;
     if (activeQuestionPrompt?.status !== "waiting") return;
+    if (currentDemoStep.type !== "chatAnswer") return;
 
     const scriptedAnswer =
       activeQuestionPrompt.scriptedAnswer ??
       "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘.";
     const timer = window.setTimeout(() => {
       handleQuestionAnswer(scriptedAnswer);
-    }, 2800);
+    }, 1700);
 
     return () => window.clearTimeout(timer);
-  }, [activeQuestionPrompt, appState.mode, handleQuestionAnswer]);
+  }, [activeQuestionPrompt, appState.mode, currentDemoStep.type, handleQuestionAnswer]);
 
   const handleSelectStage = (stageId: string) => {
     if (suppressNextManualActionRef.current) return;
@@ -579,9 +709,13 @@ function App() {
   };
 
   const walkthroughInputText =
-    appState.mode === "guide" &&
-    appState.activeTaskId === "stage-1-task-9" &&
-    appState.activeDrawerType === "task"
+    appState.mode === "guide" && currentDemoStep.type === "chat"
+      ? currentDemoStep.text
+      : appState.mode === "guide" && currentDemoStep.type === "chatAnswer"
+        ? currentDemoStep.text
+        : appState.mode === "guide" &&
+          appState.activeTaskId === "stage-1-task-9" &&
+          appState.activeDrawerType === "task"
       ? "한국 적용 가능성을 우선하고, 등록가능성을 높이는 방향으로 정밀하게 좁혀줘."
       : "아이디어는 없고, 출원 가능성이 높은 특허 공백을 추천받고 싶습니다.";
 
@@ -708,6 +842,78 @@ function buildGuideState(
   };
 }
 
+function buildDemoState(
+  step: DemoStep,
+  assistantMessages: AssistantMessage[] = [],
+): AppState {
+  const base: AppState = {
+    mode: step.type === "ready" ? "live" : "guide",
+    activeScenarioId: "ai-recommend",
+    activeStageId: "",
+    activeTaskId: "",
+    viewMode: step.type === "ready" ? "chatInput" : "heroIntro",
+    focusedStageId: null,
+    activeDrawerType: null,
+    activeDrawerTaskId: null,
+    assistantMessages,
+    assistantRelatedStageId: null,
+    assistantRelatedTaskId: null,
+    routerSelection: null,
+    taskStatusMap: {},
+    guideStep: initialGuideStep,
+  };
+
+  if (step.type === "hero" || step.type === "ready") {
+    return base;
+  }
+
+  if (step.type === "chat") {
+    return {
+      ...base,
+      viewMode: "chatInput",
+      routerSelection: "AI 추천 바람",
+    };
+  }
+
+  if (step.type === "completeStage") {
+    const stage = workflowStages.find((item) => item.id === step.stageId) ?? workflowStages[0];
+    const lastTask = stage.tasks[stage.tasks.length - 1] ?? stage.tasks[0];
+
+    return {
+      ...base,
+      viewMode: "stageFocus",
+      activeStageId: stage.id,
+      activeTaskId: lastTask.id,
+      focusedStageId: stage.id,
+      routerSelection: "AI 추천 바람",
+      taskStatusMap: buildCompletedTaskStatusMap(stage.id),
+      guideStep: getGuideStepForStageTask(stage.id, lastTask.id),
+    };
+  }
+
+  const taskId = "taskId" in step ? step.taskId : "stage-1-task-1";
+  const task = allTasks.find((item) => item.id === taskId) ?? allTasks[0];
+  const drawerOpen =
+    step.type === "taskDrawer" ||
+    step.type === "internalStep" ||
+    step.type === "openKitchen" ||
+    step.type === "aiQuestion" ||
+    step.type === "chatAnswer";
+
+  return {
+    ...base,
+    viewMode: "stageFocus",
+    activeStageId: task.stageId,
+    activeTaskId: task.id,
+    focusedStageId: task.stageId,
+    activeDrawerType: drawerOpen ? "task" : null,
+    activeDrawerTaskId: drawerOpen ? task.id : null,
+    routerSelection: "AI 추천 바람",
+    taskStatusMap: buildTaskStatusMap(task.stageId, task.id),
+    guideStep: getGuideStepForStageTask(task.stageId, task.id),
+  };
+}
+
 function getNextGuideStep(current: GuideStep, shortsCaptureMode = false): GuideStep {
   const scenario = guideScenarios[current.scenarioIndex];
   const phase = scenario.phases[current.phaseIndex];
@@ -747,6 +953,32 @@ function buildTaskStatusMap(
   });
 
   return statusMap;
+}
+
+function buildCompletedTaskStatusMap(stageId: string): Record<string, TaskStatus> {
+  const statusMap: Record<string, TaskStatus> = {};
+  allTasks
+    .filter((task) => task.stageId === stageId)
+    .forEach((task) => {
+      statusMap[task.id] = "completed";
+    });
+  return statusMap;
+}
+
+function getGuideStepForStageTask(stageId: string, taskId: string): GuideStep {
+  const scenario = guideScenarios[0];
+  const phaseIndex = Math.max(
+    0,
+    scenario.phases.findIndex((phase) => phase.stageId === stageId),
+  );
+  const phase = scenario.phases[phaseIndex] ?? scenario.phases[0];
+  const taskCursor = Math.max(0, phase.taskIds.indexOf(taskId));
+
+  return {
+    scenarioIndex: 0,
+    phaseIndex,
+    taskCursor,
+  };
 }
 
 function getTaskById(stageId: string, taskId: string): WorkflowTask {
