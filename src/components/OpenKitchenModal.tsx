@@ -2,14 +2,12 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
-  CheckCircle2,
   Database,
   FileText,
   Globe2,
   Layers3,
   Search,
   Table2,
-  TerminalSquare,
   X,
 } from "lucide-react";
 
@@ -52,6 +50,8 @@ type WorkbenchPreset = {
   table: OutputTable;
   evidence: Array<{ label: string; value: string }>;
   statusTiles: Array<{ label: string; value: string }>;
+  agentSteps: Array<{ label: string; detail: string }>;
+  terminalLines: string[];
 };
 
 interface OpenKitchenModalProps {
@@ -76,8 +76,9 @@ export function OpenKitchenModal({
 
   return (
     <div className="fixed inset-0 z-[120] pointer-events-auto" data-interactive-zone="research-workbench">
+      <WorkbenchMotionStyles />
       <div className="absolute inset-0 bg-slate-950/78 backdrop-blur-[4px]" aria-hidden="true" />
-      <section className="absolute inset-x-4 top-[4vh] mx-auto flex max-h-[90vh] max-w-[1360px] flex-col overflow-hidden rounded-[32px] border-2 border-fuchsia-300/85 bg-[#13001f] text-cyan-50 shadow-[0_44px_180px_rgba(88,28,135,0.9),0_0_120px_rgba(217,70,239,0.55)]">
+      <section className="absolute inset-x-4 top-[4vh] mx-auto flex max-h-[90vh] max-w-[1380px] flex-col overflow-hidden rounded-[32px] border-2 border-fuchsia-300/85 bg-[#12001d] text-cyan-50 shadow-[0_44px_180px_rgba(88,28,135,0.9),0_0_120px_rgba(217,70,239,0.55)]">
         <header className="border-b border-fuchsia-200/25 bg-gradient-to-r from-fuchsia-600/38 via-cyan-400/18 to-blue-600/22 px-5 py-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
@@ -99,7 +100,7 @@ export function OpenKitchenModal({
                 </div>
                 <h2 className="mt-2 text-2xl font-black text-white">{step.title} · {sceneLabel(scene)} 작업실</h2>
                 <p className="mt-1 text-sm leading-6 text-fuchsia-50/78">
-                  선택된 소작업마다 같은 작업실 로직이 열리고, 검색·정렬·계산·초안·패키징 장면이 작업 유형에 맞게 바뀝니다.
+                  소작업마다 자료 접근, 검색 실행, 중간 산출, 검증 패널이 같은 실행 로직으로 열립니다.
                 </p>
               </div>
             </div>
@@ -115,18 +116,19 @@ export function OpenKitchenModal({
         </header>
 
         <div className="overflow-y-auto p-5">
-          <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
+          <div className="grid gap-4 lg:grid-cols-[270px_minmax(0,1fr)_310px]">
             <LiveActivityRail items={preset.logs} waitingForAnswer={waitingForAnswer} />
 
             <main className="min-w-0 rounded-2xl border border-fuchsia-200/25 bg-slate-950/78 p-4 shadow-[inset_0_0_50px_rgba(217,70,239,0.12)]">
               <StatusTiles items={preset.statusTiles} />
+              <AgentExecutionLayer preset={preset} />
               <BrowserWorkbench preset={preset} />
               <SourceGrid cards={preset.sourceCards} />
               <StreamGrid items={preset.stream} />
               <Table {...preset.table} />
             </main>
 
-            <EvidencePanel items={preset.evidence} stepId={step.id} />
+            <EvidencePanel items={preset.evidence} stepId={step.id} preset={preset} />
           </div>
 
           {answer && <Reflection answer={answer} scene={scene} />}
@@ -134,6 +136,25 @@ export function OpenKitchenModal({
         </div>
       </section>
     </div>
+  );
+}
+
+function WorkbenchMotionStyles() {
+  return (
+    <style>
+      {`
+        @keyframes workbenchPacket { 0% { transform: translateX(0); opacity: .15; } 18% { opacity: 1; } 100% { transform: translateX(270px); opacity: .2; } }
+        @keyframes workbenchScan { 0% { transform: translateY(-12px); opacity: .1; } 35% { opacity: .75; } 100% { transform: translateY(220px); opacity: .05; } }
+        @keyframes workbenchBlink { 0%, 100% { opacity: .38; } 50% { opacity: 1; } }
+        @keyframes workbenchFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        .workbench-packet { animation: workbenchPacket 2.4s linear infinite; }
+        .workbench-packet-delay-1 { animation-delay: .55s; }
+        .workbench-packet-delay-2 { animation-delay: 1.15s; }
+        .workbench-scan { animation: workbenchScan 3.2s ease-in-out infinite; }
+        .workbench-blink { animation: workbenchBlink 1.25s ease-in-out infinite; }
+        .workbench-float { animation: workbenchFloat 2.8s ease-in-out infinite; }
+      `}
+    </style>
   );
 }
 
@@ -146,6 +167,40 @@ function StatusTiles({ items }: { items: Array<{ label: string; value: string }>
           <div className="mt-1 font-black leading-5">{item.value}</div>
         </div>
       ))}
+    </section>
+  );
+}
+
+function AgentExecutionLayer({ preset }: { preset: WorkbenchPreset }) {
+  return (
+    <section className="mt-4 overflow-hidden rounded-2xl border border-fuchsia-200/25 bg-black/32 p-3">
+      <div className="mb-3 flex items-center justify-between gap-3 text-xs">
+        <div className="flex items-center gap-2 font-black text-fuchsia-100">
+          <Activity className="h-4 w-4" />
+          실행 중인 작업 경로
+        </div>
+        <span className="rounded-full border border-cyan-200/25 bg-cyan-300/10 px-2 py-1 text-[11px] font-bold text-cyan-100">
+          source → extract → normalize → output
+        </span>
+      </div>
+      <div className="relative grid gap-3 md:grid-cols-4">
+        <div className="pointer-events-none absolute left-6 right-6 top-1/2 hidden h-px -translate-y-1/2 bg-cyan-200/20 md:block" />
+        <span className="workbench-packet pointer-events-none absolute left-8 top-1/2 hidden h-2 w-8 -translate-y-1/2 rounded-full bg-cyan-300 shadow-[0_0_18px_rgba(34,211,238,0.9)] md:block" />
+        <span className="workbench-packet workbench-packet-delay-1 pointer-events-none absolute left-8 top-1/2 hidden h-2 w-8 -translate-y-1/2 rounded-full bg-fuchsia-300 shadow-[0_0_18px_rgba(217,70,239,0.9)] md:block" />
+        <span className="workbench-packet workbench-packet-delay-2 pointer-events-none absolute left-8 top-1/2 hidden h-2 w-8 -translate-y-1/2 rounded-full bg-emerald-300 shadow-[0_0_18px_rgba(52,211,153,0.9)] md:block" />
+        {preset.agentSteps.map((step, index) => (
+          <div key={step.label} className="relative rounded-2xl border border-cyan-200/16 bg-slate-950/80 p-3 shadow-[0_0_22px_rgba(34,211,238,0.08)]">
+            <div className="mb-2 flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-cyan-200/40 bg-cyan-300/12 text-xs font-black text-cyan-100">{index + 1}</span>
+              <span className="text-xs font-black text-white">{step.label}</span>
+            </div>
+            <div className="text-[11px] leading-5 text-cyan-50/70">{step.detail}</div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-800">
+              <div className="h-full rounded-full bg-gradient-to-r from-cyan-300 to-fuchsia-300" style={{ width: `${62 + index * 9}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
@@ -195,6 +250,7 @@ function BrowserWorkbench({ preset }: { preset: WorkbenchPreset }) {
           <Globe2 className="h-3.5 w-3.5 shrink-0 text-cyan-700" />
           <span className="truncate">{preset.url}</span>
         </div>
+        <span className="workbench-blink rounded-full border border-emerald-300/35 bg-emerald-300/12 px-2 py-1 text-[10px] font-black text-emerald-100">LIVE</span>
       </div>
       <div className="border-b border-cyan-200/12 px-3 pt-3">
         <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
@@ -208,13 +264,14 @@ function BrowserWorkbench({ preset }: { preset: WorkbenchPreset }) {
           ))}
         </div>
       </div>
-      <div className="p-3">
+      <div className="relative p-3">
+        <div className="workbench-scan pointer-events-none absolute left-3 right-3 top-3 h-12 rounded-xl bg-gradient-to-b from-cyan-300/20 to-transparent" />
         <div className="rounded-xl border border-cyan-100/20 bg-cyan-50 px-3 py-2 font-mono text-xs leading-5 text-slate-950">
           {preset.command}
         </div>
         <div className="mt-3 grid gap-2 rounded-xl border border-cyan-200/12 bg-black/24 p-3 text-xs md:grid-cols-3">
           {["요청 분석", "자료 접근", "중간 산출"].map((label, index) => (
-            <div key={label} className="rounded-lg border border-cyan-200/12 bg-white/[0.05] px-3 py-2">
+            <div key={label} className="workbench-float rounded-lg border border-cyan-200/12 bg-white/[0.05] px-3 py-2" style={{ animationDelay: `${index * 0.22}s` }}>
               <div className="font-bold text-cyan-100">{label}</div>
               <div className="mt-1 text-cyan-50/70">{index === 0 ? "입력 조건 해석" : index === 1 ? "소스별 후보 수집" : "표·근거 생성"}</div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
@@ -223,7 +280,20 @@ function BrowserWorkbench({ preset }: { preset: WorkbenchPreset }) {
             </div>
           ))}
         </div>
+        <TerminalConsole lines={preset.terminalLines} />
       </div>
+    </div>
+  );
+}
+
+function TerminalConsole({ lines }: { lines: string[] }) {
+  return (
+    <div className="mt-3 rounded-xl border border-emerald-300/18 bg-black/55 p-3 font-mono text-[11px] leading-5 text-emerald-100">
+      {lines.map((line, index) => (
+        <div key={`${line}-${index}`} className={index === lines.length - 1 ? "text-cyan-100" : "text-emerald-100/75"}>
+          <span className="text-fuchsia-200">$</span> {line}{index === lines.length - 1 && <span className="workbench-blink ml-1 inline-block h-3 w-1.5 bg-cyan-200 align-[-2px]" />}
+        </div>
+      ))}
     </div>
   );
 }
@@ -262,7 +332,7 @@ function StreamGrid({ items }: { items: WorkbenchPreset["stream"] }) {
   );
 }
 
-function EvidencePanel({ items, stepId }: { items: Array<{ label: string; value: string }>; stepId: string }) {
+function EvidencePanel({ items, stepId, preset }: { items: Array<{ label: string; value: string }>; stepId: string; preset: WorkbenchPreset }) {
   return (
     <aside className="rounded-2xl border border-fuchsia-100/20 bg-black/34 p-3 text-xs">
       <div className="mb-3 flex items-center gap-2 font-black text-fuchsia-100">
@@ -273,6 +343,14 @@ function EvidencePanel({ items, stepId }: { items: Array<{ label: string; value:
       {items.map((item) => (
         <Info key={item.label} label={item.label} value={item.value} />
       ))}
+      <div className="mt-3 rounded-2xl border border-cyan-200/16 bg-slate-950/70 p-3">
+        <div className="mb-2 flex items-center gap-2 font-bold text-cyan-100"><Table2 className="h-4 w-4" /> 산출 큐</div>
+        {preset.stream.map((item) => (
+          <div key={item.file} className="mb-2 rounded-lg border border-cyan-200/10 bg-white/[0.04] px-2 py-1.5 text-[11px]">
+            <div className="truncate font-mono text-cyan-50/80">{item.file}</div>
+          </div>
+        ))}
+      </div>
     </aside>
   );
 }
@@ -376,6 +454,8 @@ function buildWorkbenchPreset(
       },
       evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "점수 계산" }, { label: "검증 항목", value: "가중치·충돌도·공백 벡터" }, { label: "주요 산출물", value: "CSV·JSON·DOCX" }],
       statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "점수 계산" }, { label: "처리 화면", value: "행렬·랭킹" }, { label: "다음 이동", value: nextAfter(scene) }],
+      agentSteps: [{ label: "입력값 정규화", detail: "후보 속성과 근거값을 점수 행렬로 변환" }, { label: "가중치 적용", detail: "정책·공백·충돌도 가중치 반영" }, { label: "랭킹 생성", detail: "후보 순위와 검증 필요 항목 정렬" }, { label: "근거 저장", detail: "계산값과 판단 기준을 원장에 연결" }],
+      terminalLines: ["load candidate_score_matrix.csv", "normalize vectors --policy --gap --collision", "compute priorityScore", "write ranking snapshot"],
     };
   }
 
@@ -406,6 +486,8 @@ function buildWorkbenchPreset(
       },
       evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "초안 구성" }, { label: "검증 항목", value: "명확성·뒷받침·RQI" }, { label: "주요 산출물", value: "DOCX·JSON" }],
       statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "명세서 생성" }, { label: "처리 화면", value: "초안·청구항" }, { label: "다음 이동", value: nextAfter(scene) }],
+      agentSteps: [{ label: "문제 추출", detail: "발명의 기술문제와 효과 분리" }, { label: "구성요소 정렬", detail: "모듈·장치·방법 요소를 청구항 후보로 변환" }, { label: "청구항 트리", detail: "독립항과 종속항의 관계 구성" }, { label: "RQI 검토", detail: "등록가능성 품질지수 사전 점검" }],
+      terminalLines: ["parse invention disclosure", "map problem-solution-elements", "generate claim tree", "run rqi precheck"],
     };
   }
 
@@ -436,6 +518,8 @@ function buildWorkbenchPreset(
       },
       evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "패키지 구성" }, { label: "검증 항목", value: "공개범위·NDA·수요처" }, { label: "주요 산출물", value: "DOCX·CSV·ZIP" }],
       statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "거래자료" }, { label: "처리 화면", value: "제안서·수요처" }, { label: "다음 이동", value: nextAfter(scene) }],
+      agentSteps: [{ label: "공개범위 분리", detail: "보호 정보와 공개 가능 효과를 분리" }, { label: "수요처 매핑", detail: "적용시장과 후보 기관 연결" }, { label: "제안서 구성", detail: "비기밀 1페이지 구조 생성" }, { label: "산출물 묶기", detail: "DOCX·CSV·ZIP 패키지 준비" }],
+      terminalLines: ["split confidential claims", "map buyer candidates", "compose non-confidential one-pager", "package transfer artifacts"],
     };
   }
 
@@ -469,6 +553,8 @@ function buildWorkbenchPreset(
     },
     evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "문헌 검색" }, { label: "검증 항목", value: "출처·중복·청구항 충돌" }, { label: "주요 산출물", value: "표·DOCX·JSON" }],
     statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "문헌 검색" }, { label: "처리 화면", value: "검색·정렬·표" }, { label: "다음 이동", value: nextAfter(scene) }],
+    agentSteps: [{ label: "검색식 생성", detail: "입력 조건을 특허 검색식으로 변환" }, { label: "소스 접속", detail: "KIPRIS·Google Patents·USPTO 후보 수집" }, { label: "문헌 정규화", detail: "패밀리·중복·청구항 충돌 후보 정리" }, { label: "근거 생성", detail: "후보 표와 근거원장에 연결" }],
+    terminalLines: ["open patents.google.com/advanced", "submit query expression", "collect candidate documents", "normalize patent family", "write evidence ledger"],
   };
 }
 
