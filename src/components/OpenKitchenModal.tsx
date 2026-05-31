@@ -1,12 +1,15 @@
 import {
   Activity,
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   Database,
   FileText,
   Globe2,
+  Layers3,
   Search,
   Table2,
+  TerminalSquare,
   X,
 } from "lucide-react";
 
@@ -36,6 +39,21 @@ export type OpenKitchenStep = {
   outputSummary?: string;
 };
 
+type WorkbenchPreset = {
+  scene: OpenKitchenScene;
+  headline: string;
+  activeTab: string;
+  url: string;
+  command: string;
+  browserTabs: string[];
+  sourceCards: Array<{ label: string; value: string; progress: string }>;
+  logs: string[];
+  stream: Array<{ title: string; file: string; progress: string }>;
+  table: OutputTable;
+  evidence: Array<{ label: string; value: string }>;
+  statusTiles: Array<{ label: string; value: string }>;
+};
+
 interface OpenKitchenModalProps {
   open: boolean;
   step: OpenKitchenStep | null;
@@ -54,17 +72,17 @@ export function OpenKitchenModal({
   if (!open || !step) return null;
 
   const scene = inferOpenKitchenScene(step);
-  const hasAnswer = Boolean(answer);
+  const preset = buildWorkbenchPreset(step, scene, Boolean(answer), waitingForAnswer);
 
   return (
-    <div className="fixed inset-0 z-[120] pointer-events-auto" data-interactive-zone="open-kitchen">
-      <div className="absolute inset-0 bg-slate-950/76 backdrop-blur-[4px]" aria-hidden="true" />
-      <section className="absolute inset-x-4 top-[4vh] mx-auto flex max-h-[90vh] max-w-[1320px] flex-col overflow-hidden rounded-[32px] border-2 border-fuchsia-300/85 bg-[#14001f] text-cyan-50 shadow-[0_44px_180px_rgba(88,28,135,0.9),0_0_120px_rgba(217,70,239,0.55)]">
+    <div className="fixed inset-0 z-[120] pointer-events-auto" data-interactive-zone="research-workbench">
+      <div className="absolute inset-0 bg-slate-950/78 backdrop-blur-[4px]" aria-hidden="true" />
+      <section className="absolute inset-x-4 top-[4vh] mx-auto flex max-h-[90vh] max-w-[1360px] flex-col overflow-hidden rounded-[32px] border-2 border-fuchsia-300/85 bg-[#13001f] text-cyan-50 shadow-[0_44px_180px_rgba(88,28,135,0.9),0_0_120px_rgba(217,70,239,0.55)]">
         <header className="border-b border-fuchsia-200/25 bg-gradient-to-r from-fuchsia-600/38 via-cyan-400/18 to-blue-600/22 px-5 py-4">
           <div className="flex items-start justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
               <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-cyan-100/60 bg-cyan-100 text-[#160022] shadow-[0_0_38px_rgba(34,211,238,0.5)]">
-                <Search className="h-7 w-7" />
+                {scene === "calculate" ? <BarChart3 className="h-7 w-7" /> : scene === "draft" ? <FileText className="h-7 w-7" /> : scene === "package" ? <Layers3 className="h-7 w-7" /> : <Search className="h-7 w-7" />}
                 <span className="absolute -right-1 -top-1 h-4 w-4 rounded-full bg-fuchsia-300 shadow-[0_0_20px_rgba(217,70,239,0.95)]" />
               </div>
               <div className="min-w-0">
@@ -73,15 +91,15 @@ export function OpenKitchenModal({
                     LIVE RESEARCH WORKBENCH
                   </span>
                   <span className="rounded-full border border-cyan-200/40 bg-cyan-200/12 px-2.5 py-1 text-xs font-bold text-cyan-50">
-                    자료 검색 · 후보 정렬 · 근거 생성
+                    {preset.headline}
                   </span>
                   <span className="rounded-full border border-emerald-300/40 bg-emerald-300/12 px-2.5 py-1 text-xs font-bold text-emerald-100">
-                    {hasAnswer ? "답변 기준 반영" : waitingForAnswer ? "판단 입력 대기" : "실시간 처리"}
+                    {answer ? "사용자 기준 반영" : waitingForAnswer ? "입력 대기" : "처리 중"}
                   </span>
                 </div>
-                <h2 className="mt-2 text-2xl font-black text-white">{getWorkbenchTitle(step, scene)}</h2>
+                <h2 className="mt-2 text-2xl font-black text-white">{step.title} · {sceneLabel(scene)} 작업실</h2>
                 <p className="mt-1 text-sm leading-6 text-fuchsia-50/78">
-                  검색창, 자료 소스, 수집 로그, 후보 표, 근거원장이 함께 움직이며 결과가 생성되는 과정을 보여줍니다.
+                  선택된 소작업마다 같은 작업실 로직이 열리고, 검색·정렬·계산·초안·패키징 장면이 작업 유형에 맞게 바뀝니다.
                 </p>
               </div>
             </div>
@@ -97,70 +115,42 @@ export function OpenKitchenModal({
         </header>
 
         <div className="overflow-y-auto p-5">
-          <div className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)_290px]">
-            <LiveActivityRail scene={scene} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
+          <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
+            <LiveActivityRail items={preset.logs} waitingForAnswer={waitingForAnswer} />
 
-            <main className="min-w-0 rounded-2xl border border-fuchsia-200/25 bg-slate-950/76 p-4 shadow-[inset_0_0_50px_rgba(217,70,239,0.12)]">
-              <WorkStatus step={step} scene={scene} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
-              <div className="mt-4">
-                {scene === "search" && <SearchWorkbench hasAnswer={hasAnswer} />}
-                {scene === "calculate" && <CalculateWorkbench hasAnswer={hasAnswer} />}
-                {scene === "draft" && <DraftWorkbench hasAnswer={hasAnswer} />}
-                {scene === "package" && <PackageWorkbench hasAnswer={hasAnswer} />}
-              </div>
+            <main className="min-w-0 rounded-2xl border border-fuchsia-200/25 bg-slate-950/78 p-4 shadow-[inset_0_0_50px_rgba(217,70,239,0.12)]">
+              <StatusTiles items={preset.statusTiles} />
+              <BrowserWorkbench preset={preset} />
+              <SourceGrid cards={preset.sourceCards} />
+              <StreamGrid items={preset.stream} />
+              <Table {...preset.table} />
             </main>
 
-            <EvidencePanel scene={scene} step={step} hasAnswer={hasAnswer} waitingForAnswer={waitingForAnswer} />
+            <EvidencePanel items={preset.evidence} stepId={step.id} />
           </div>
 
           {answer && <Reflection answer={answer} scene={scene} />}
-          <FlowStrip waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
+          <FlowStrip waitingForAnswer={waitingForAnswer} hasAnswer={Boolean(answer)} />
         </div>
       </section>
     </div>
   );
 }
 
-function WorkStatus({
-  step,
-  scene,
-  waitingForAnswer,
-  hasAnswer,
-}: {
-  step: OpenKitchenStep;
-  scene: OpenKitchenScene;
-  waitingForAnswer: boolean;
-  hasAnswer: boolean;
-}) {
+function StatusTiles({ items }: { items: Array<{ label: string; value: string }> }) {
   return (
     <section className="grid gap-2 rounded-2xl border border-cyan-200/20 bg-white/[0.07] p-3 text-xs md:grid-cols-4">
-      <Tile label="현재 소작업" value={step.title} />
-      <Tile label="작업 상태" value={hasAnswer ? "답변 기준 반영" : waitingForAnswer ? "사용자 입력 대기" : sceneLabel(scene)} />
-      <Tile label="처리 화면" value="검색·정렬·표" />
-      <Tile label="다음 이동" value={nextAfter(scene)} />
+      {items.map((item) => (
+        <div key={item.label} className="rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-3 py-2">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">{item.label}</div>
+          <div className="mt-1 font-black leading-5">{item.value}</div>
+        </div>
+      ))}
     </section>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-cyan-200/20 bg-cyan-300/10 px-3 py-2">
-      <div className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">{label}</div>
-      <div className="mt-1 font-black leading-5">{value}</div>
-    </div>
-  );
-}
-
-function LiveActivityRail({
-  scene,
-  waitingForAnswer,
-  hasAnswer,
-}: {
-  scene: OpenKitchenScene;
-  waitingForAnswer: boolean;
-  hasAnswer: boolean;
-}) {
-  const items = logs(scene, waitingForAnswer, hasAnswer);
+function LiveActivityRail({ items, waitingForAnswer }: { items: string[]; waitingForAnswer: boolean }) {
   return (
     <aside className="rounded-2xl border border-fuchsia-100/20 bg-black/34 p-3 text-xs">
       <div className="mb-3 flex items-center gap-2 font-black text-fuchsia-100">
@@ -168,101 +158,85 @@ function LiveActivityRail({
         실시간 처리 로그
       </div>
       <div className="grid gap-2">
-        {items.map((item, index) => (
-          <div
-            key={item}
-            className={[
-              "rounded-xl border px-2 py-2",
-              index === items.length - 1
-                ? "border-amber-300/35 bg-amber-300/12 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.18)]"
-                : "border-emerald-300/20 bg-emerald-300/8 text-emerald-50",
-            ].join(" ")}
-          >
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-cyan-300 animate-pulse" />
-              <b>{item}</b>
+        {items.map((item, index) => {
+          const active = index === items.length - 1;
+          return (
+            <div
+              key={item}
+              className={[
+                "rounded-xl border px-2 py-2",
+                active
+                  ? waitingForAnswer
+                    ? "border-amber-300/45 bg-amber-300/14 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.18)]"
+                    : "border-cyan-300/45 bg-cyan-300/12 text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,0.18)]"
+                  : "border-emerald-300/20 bg-emerald-300/8 text-emerald-50",
+              ].join(" ")}
+            >
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-cyan-300 animate-pulse" />
+                <b>{item}</b>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </aside>
   );
 }
 
-function SearchWorkbench({ hasAnswer }: { hasAnswer: boolean }) {
-  const rows = hasAnswer
-    ? [
-        ["KR20230098765A", "한국항공기술원", "KR", 94, "우선 검토"],
-        ["US20240123456A1", "Aero Mobility Inc.", "US", 86, "보조 근거"],
-        ["JP2022123456A", "SkyRoute Systems", "JP", 72, "후순위"],
-      ]
-    : [
-        ["US20240123456A1", "Aero Mobility Inc.", "US", 91, "대표 후보"],
-        ["KR20230098765A", "한국항공기술원", "KR", 88, "대표 후보"],
-        ["EP4219081A1", "Urban Air Grid", "EP", 81, "보조 후보"],
-      ];
-
+function BrowserWorkbench({ preset }: { preset: WorkbenchPreset }) {
   return (
-    <div className="grid gap-3">
-      <div className="rounded-2xl border border-cyan-200/18 bg-slate-950 p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-            {["KIPRIS", "Google Patents", "USPTO", "Espacenet", "J-PlatPat"].map((tab, index) => (
-              <span
-                key={tab}
-                className={index === 1 ? "rounded-t-md border border-cyan-200/35 bg-cyan-300/16 px-2 py-1 text-cyan-50" : "rounded-t-md border border-cyan-200/12 bg-white/[0.04] px-2 py-1 text-cyan-100/65"}
-              >
-                {tab}
-              </span>
-            ))}
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-[11px] font-bold text-emerald-100">
-            <Globe2 className="h-3.5 w-3.5" /> 검색 중
-          </span>
+    <div className="mt-4 overflow-hidden rounded-2xl border border-cyan-200/18 bg-slate-950">
+      <div className="flex items-center gap-2 border-b border-cyan-200/12 bg-slate-900/80 px-3 py-2">
+        <span className="h-2.5 w-2.5 rounded-full bg-rose-300" />
+        <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
+        <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
+        <div className="ml-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-cyan-200/16 bg-cyan-50 px-3 py-1.5 font-mono text-[11px] text-slate-900">
+          <Globe2 className="h-3.5 w-3.5 shrink-0 text-cyan-700" />
+          <span className="truncate">{preset.url}</span>
         </div>
+      </div>
+      <div className="border-b border-cyan-200/12 px-3 pt-3">
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+          {preset.browserTabs.map((tab) => (
+            <span
+              key={tab}
+              className={tab === preset.activeTab ? "rounded-t-md border border-cyan-200/35 bg-cyan-300/16 px-2 py-1 text-cyan-50" : "rounded-t-md border border-cyan-200/12 bg-white/[0.04] px-2 py-1 text-cyan-100/65"}
+            >
+              {tab}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="p-3">
         <div className="rounded-xl border border-cyan-100/20 bg-cyan-50 px-3 py-2 font-mono text-xs leading-5 text-slate-950">
-          {hasAnswer
-            ? '("도심항공교통" OR "UAM") AND ("착륙 순서" OR "슬롯 배정") -game -toy'
-            : '("urban air mobility" OR "UAM" OR "vertiport") AND ("landing sequence" OR "slot allocation")'}
+          {preset.command}
         </div>
-        <div className="mt-3 grid gap-2 md:grid-cols-4">
-          {[
-            ["KIPRIS", hasAnswer ? "우선 정렬" : "18건 수집"],
-            ["Google Patents", hasAnswer ? "보조 근거" : "42건 수집"],
-            ["USPTO", "15건 검토"],
-            ["Espacenet", "패밀리 확인"],
-          ].map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-cyan-200/12 bg-white/[0.05] px-3 py-2">
-              <div className="text-[10px] font-bold text-cyan-100/55">{label}</div>
-              <div className="mt-1 font-black text-cyan-50">{value}</div>
+        <div className="mt-3 grid gap-2 rounded-xl border border-cyan-200/12 bg-black/24 p-3 text-xs md:grid-cols-3">
+          {["요청 분석", "자료 접근", "중간 산출"].map((label, index) => (
+            <div key={label} className="rounded-lg border border-cyan-200/12 bg-white/[0.05] px-3 py-2">
+              <div className="font-bold text-cyan-100">{label}</div>
+              <div className="mt-1 text-cyan-50/70">{index === 0 ? "입력 조건 해석" : index === 1 ? "소스별 후보 수집" : "표·근거 생성"}</div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
-                <div className="h-full w-2/3 rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.8)]" />
+                <div className="h-full rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.75)]" style={{ width: `${72 + index * 8}%` }} />
               </div>
             </div>
           ))}
         </div>
       </div>
-      <DocumentStream />
-      <Table title="문헌 후보 표" columns={["문헌번호", "출원인", "국가", "관련도", "처리 방향"]} rows={rows} />
     </div>
   );
 }
 
-function DocumentStream() {
+function SourceGrid({ cards }: { cards: WorkbenchPreset["sourceCards"] }) {
   return (
-    <div className="grid gap-2 rounded-2xl border border-cyan-200/14 bg-black/24 p-3 text-xs md:grid-cols-3">
-      {[
-        ["검색 결과 수집", "patent_search_result.json"],
-        ["중복 문헌 제거", "family_normalized.csv"],
-        ["근거문장 추출", "evidence_anchor.json"],
-      ].map(([title, file]) => (
-        <div key={title} className="rounded-xl border border-cyan-200/14 bg-white/[0.05] p-2">
-          <div className="flex items-center gap-2 font-bold text-cyan-100">
-            <FileText className="h-4 w-4" /> {title}
-          </div>
-          <div className="mt-1 font-mono text-[11px] text-cyan-50/70">{file}</div>
-          <div className="mt-2 h-1.5 rounded-full bg-slate-800">
-            <div className="h-full w-4/5 rounded-full bg-fuchsia-300" />
+    <div className="mt-3 grid gap-2 md:grid-cols-4">
+      {cards.map((card) => (
+        <div key={card.label} className="rounded-xl border border-cyan-200/12 bg-white/[0.05] px-3 py-2 text-xs">
+          <div className="font-bold text-cyan-100/72">{card.label}</div>
+          <div className="mt-1 text-lg font-black text-cyan-50">{card.value}</div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800">
+            <div className="h-full rounded-full bg-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.8)]" style={{ width: card.progress }} />
           </div>
         </div>
       ))}
@@ -270,72 +244,35 @@ function DocumentStream() {
   );
 }
 
-function CalculateWorkbench({ hasAnswer }: { hasAnswer: boolean }) {
+function StreamGrid({ items }: { items: WorkbenchPreset["stream"] }) {
   return (
-    <div className="grid gap-3">
-      <div className="rounded-2xl border border-emerald-200/20 bg-black/30 p-3 font-mono text-xs text-emerald-100">
-        priorityScore = policySignal × 0.25 + procurement × 0.20 + claimNonCollision × 0.25 + koreaGap × 0.15
-      </div>
-      <Table
-        title="항목별 점수표"
-        columns={["항목", "값", "가중치", "반영 점수"]}
-        rows={[
-          ["정책 신호", hasAnswer ? 90 : 88, "0.25", hasAnswer ? 23 : 22],
-          ["청구항 비충돌", hasAnswer ? 72 : 68, "0.25", hasAnswer ? 18 : 17],
-          ["최종 출원가치", hasAnswer ? 86 : 83, "1.00", hasAnswer ? 86 : 83],
-        ]}
-      />
+    <div className="mt-3 grid gap-2 rounded-2xl border border-cyan-200/14 bg-black/24 p-3 text-xs md:grid-cols-3">
+      {items.map((item) => (
+        <div key={item.title} className="rounded-xl border border-cyan-200/14 bg-white/[0.05] p-2">
+          <div className="flex items-center gap-2 font-bold text-cyan-100">
+            <FileText className="h-4 w-4" /> {item.title}
+          </div>
+          <div className="mt-1 font-mono text-[11px] text-cyan-50/70">{item.file}</div>
+          <div className="mt-2 h-1.5 rounded-full bg-slate-800">
+            <div className="h-full rounded-full bg-fuchsia-300" style={{ width: item.progress }} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
 
-function DraftWorkbench({ hasAnswer }: { hasAnswer: boolean }) {
-  return (
-    <Table
-      title="명세서 구조화 초안"
-      columns={["필드", "내용", "상태"]}
-      rows={[
-        ["기술문제", "착륙 순서·슬롯 배정 책임 기록 불안정", "작성"],
-        ["독립항", hasAnswer ? "넓은 시스템 권리범위 유지" : "시스템 청구항 초안", hasAnswer ? "반영" : "초안"],
-      ]}
-    />
-  );
-}
-
-function PackageWorkbench({ hasAnswer }: { hasAnswer: boolean }) {
-  return (
-    <Table
-      title="기술거래 패키지"
-      columns={["산출물", "형식", "상태"]}
-      rows={[
-        ["비기밀 1페이지 제안서", "DOCX", hasAnswer ? "구조 갱신" : "준비"],
-        ["근거원장 요약", "JSON", hasAnswer ? "판단 기준 저장" : "대기"],
-      ]}
-    />
-  );
-}
-
-function EvidencePanel({
-  scene,
-  step,
-  hasAnswer,
-  waitingForAnswer,
-}: {
-  scene: OpenKitchenScene;
-  step: OpenKitchenStep;
-  hasAnswer: boolean;
-  waitingForAnswer: boolean;
-}) {
+function EvidencePanel({ items, stepId }: { items: Array<{ label: string; value: string }>; stepId: string }) {
   return (
     <aside className="rounded-2xl border border-fuchsia-100/20 bg-black/34 p-3 text-xs">
       <div className="mb-3 flex items-center gap-2 font-black text-fuchsia-100">
         <Database className="h-4 w-4" />
         근거·산출 패널
       </div>
-      <Info label="근거원장" value={`ledger-${step.id}`} />
-      <Info label="작업 상태" value={hasAnswer ? "사용자 기준 저장" : waitingForAnswer ? "판단 대기" : sceneLabel(scene)} />
-      <Info label="주요 산출물" value="표·DOCX·JSON" />
-      <Info label="검증 항목" value="출처·중복·청구항 충돌" />
+      <Info label="근거원장" value={`ledger-${stepId}`} />
+      {items.map((item) => (
+        <Info key={item.label} label={item.label} value={item.value} />
+      ))}
     </aside>
   );
 }
@@ -367,10 +304,10 @@ function FlowStrip({ waitingForAnswer, hasAnswer }: { waitingForAnswer: boolean;
   return (
     <div className="mt-4 rounded-2xl border border-fuchsia-100/20 bg-fuchsia-300/10 px-4 py-3 text-xs text-fuchsia-50">
       <div className="flex flex-wrap items-center gap-2 font-semibold">
-        자료 수집 <ArrowRight className="h-3.5 w-3.5" /> 후보 정렬 <ArrowRight className="h-3.5 w-3.5" /> 사용자 기준 반영 <ArrowRight className="h-3.5 w-3.5" /> 다음 소작업
+        자료 접근 <ArrowRight className="h-3.5 w-3.5" /> 중간 산출 <ArrowRight className="h-3.5 w-3.5" /> 사용자 기준 반영 <ArrowRight className="h-3.5 w-3.5" /> 다음 소작업
       </div>
       <p className="mt-2 text-fuchsia-50/72">
-        {hasAnswer ? "사용자 기준이 반영되어 다음 산출물로 이동합니다." : waitingForAnswer ? "하단 입력창의 판단을 기다리고 있습니다." : "자료를 수집하고 후보 표를 생성하는 중입니다."}
+        {hasAnswer ? "사용자 기준이 반영되어 다음 산출물로 이동합니다." : waitingForAnswer ? "하단 입력창의 판단을 기다리고 있습니다." : "소작업 유형에 맞는 작업실 로직으로 자료를 처리하고 있습니다."}
       </p>
     </div>
   );
@@ -378,7 +315,7 @@ function FlowStrip({ waitingForAnswer, hasAnswer }: { waitingForAnswer: boolean;
 
 function Table({ title, columns, rows }: OutputTable) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-cyan-200/16 bg-white/[0.05] text-xs">
+    <div className="mt-3 overflow-hidden rounded-2xl border border-cyan-200/16 bg-white/[0.05] text-xs">
       <div className="flex items-center gap-2 border-b border-cyan-200/12 px-3 py-2 font-black text-white">
         <Table2 className="h-4 w-4" /> {title}
       </div>
@@ -406,13 +343,133 @@ function Table({ title, columns, rows }: OutputTable) {
   );
 }
 
-function logs(scene: OpenKitchenScene, waiting: boolean, answered: boolean) {
-  if (answered) return ["사용자 판단 수신", "검색 조건 재정렬", "후보 표 갱신", "근거원장 저장"];
-  if (waiting) return ["자료 정리 완료", "중복 후보 제거", "사용자 판단 요청"];
-  if (scene === "search") return ["검색식 생성", "KIPRIS 연결", "Google Patents 후보 수집", "문헌 표 생성"];
-  if (scene === "calculate") return ["입력값 정규화", "점수 계산", "랭킹표 생성"];
-  if (scene === "draft") return ["기술문제 추출", "구성요소 정렬", "청구항 초안 구성"];
-  return ["공개 범위 분리", "수요처 후보 정리", "제안서 구조 생성"];
+function buildWorkbenchPreset(
+  step: OpenKitchenStep,
+  scene: OpenKitchenScene,
+  hasAnswer: boolean,
+  waitingForAnswer: boolean,
+): WorkbenchPreset {
+  if (scene === "calculate") {
+    return {
+      scene,
+      headline: "점수 계산 · 후보 랭킹 · 검증",
+      activeTab: "Scoring Matrix",
+      url: "kenheelogic://gap-score/candidate-ranking",
+      command: "priorityScore = policySignal × 0.25 + procurement × 0.20 + claimNonCollision × 0.25 + koreaGap × 0.15",
+      browserTabs: ["Scoring Matrix", "Claim Collision", "Korea Gap", "Evidence Ledger"],
+      sourceCards: [
+        { label: "정책 신호", value: hasAnswer ? "90" : "88", progress: "90%" },
+        { label: "청구항 비충돌", value: hasAnswer ? "72" : "68", progress: "72%" },
+        { label: "한국 적용 공백", value: hasAnswer ? "84" : "80", progress: "84%" },
+        { label: "최종 점수", value: hasAnswer ? "86" : "83", progress: "86%" },
+      ],
+      logs: hasAnswer ? ["사용자 기준 반영", "가중치 재계산", "후보 랭킹 갱신", "근거 저장"] : waitingForAnswer ? ["점수 산출 완료", "가중치 확인", "사용자 기준 요청"] : ["입력값 정규화", "가중치 적용", "충돌도 계산", "랭킹표 생성"],
+      stream: [
+        { title: "점수 행렬", file: "candidate_score_matrix.csv", progress: "88%" },
+        { title: "충돌도 검토", file: "claim_collision.json", progress: "76%" },
+        { title: "랭킹표", file: "candidate_ranking.xlsx", progress: "82%" },
+      ],
+      table: {
+        title: "항목별 점수표",
+        columns: ["항목", "값", "가중치", "반영 점수"],
+        rows: [["정책 신호", hasAnswer ? 90 : 88, "0.25", hasAnswer ? 23 : 22], ["청구항 비충돌", hasAnswer ? 72 : 68, "0.25", hasAnswer ? 18 : 17], ["최종 출원가치", hasAnswer ? 86 : 83, "1.00", hasAnswer ? 86 : 83]],
+      },
+      evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "점수 계산" }, { label: "검증 항목", value: "가중치·충돌도·공백 벡터" }, { label: "주요 산출물", value: "CSV·JSON·DOCX" }],
+      statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "점수 계산" }, { label: "처리 화면", value: "행렬·랭킹" }, { label: "다음 이동", value: nextAfter(scene) }],
+    };
+  }
+
+  if (scene === "draft") {
+    return {
+      scene,
+      headline: "명세서 초안 · 청구항 구조 · RQI",
+      activeTab: "Specification Draft",
+      url: "kenheelogic://specification-generator/claim-tree",
+      command: "extract technical problem → map solution means → build claim tree → run RQI pre-check",
+      browserTabs: ["Specification Draft", "Claim Tree", "RQI", "Symbol Table"],
+      sourceCards: [
+        { label: "기술문제", value: "추출", progress: "82%" },
+        { label: "해결수단", value: "정렬", progress: "78%" },
+        { label: "청구항 트리", value: hasAnswer ? "보강" : "초안", progress: "72%" },
+        { label: "RQI", value: "검토", progress: "66%" },
+      ],
+      logs: hasAnswer ? ["사용자 권리범위 기준 반영", "독립항 범위 조정", "종속항 보강", "RQI 검증 준비"] : waitingForAnswer ? ["청구항 초안 생성", "권리범위 판단 필요", "사용자 기준 요청"] : ["기술문제 추출", "구성요소 정렬", "청구항 초안 생성", "RQI 사전검토"],
+      stream: [
+        { title: "청구항 트리", file: "claim_tree.json", progress: "75%" },
+        { title: "전역 심볼", file: "symbol_table.json", progress: "70%" },
+        { title: "명세서 초안", file: "spec_draft.docx", progress: "64%" },
+      ],
+      table: {
+        title: "명세서 구조화 초안",
+        columns: ["필드", "내용", "상태"],
+        rows: [["기술문제", "착륙 순서·슬롯 배정 책임 기록 불안정", "작성"], ["독립항", hasAnswer ? "넓은 시스템 권리범위 유지" : "시스템 청구항 초안", hasAnswer ? "반영" : "초안"], ["종속항", "검증 조건·책임기록 조건", "보강"]],
+      },
+      evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "초안 구성" }, { label: "검증 항목", value: "명확성·뒷받침·RQI" }, { label: "주요 산출물", value: "DOCX·JSON" }],
+      statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "명세서 생성" }, { label: "처리 화면", value: "초안·청구항" }, { label: "다음 이동", value: nextAfter(scene) }],
+    };
+  }
+
+  if (scene === "package") {
+    return {
+      scene,
+      headline: "비기밀 제안서 · 수요처 후보 · 거래자료",
+      activeTab: "Deal Package",
+      url: "kenheelogic://technology-transfer/non-confidential-brief",
+      command: "split confidential elements → build one-page brief → map buyer candidates → package outputs",
+      browserTabs: ["Deal Package", "Buyer Targets", "NDA Split", "Downloads"],
+      sourceCards: [
+        { label: "비기밀 요약", value: "작성", progress: "86%" },
+        { label: "수요처 후보", value: "10곳", progress: "74%" },
+        { label: "보호정보", value: "분리", progress: "69%" },
+        { label: "산출물", value: "DOCX", progress: "80%" },
+      ],
+      logs: hasAnswer ? ["공개 범위 기준 반영", "제안서 구조 조정", "수요처 후보 갱신", "전송 전 검증"] : waitingForAnswer ? ["공개 범위 분류", "외부 공개 판단 필요", "사용자 기준 요청"] : ["공개 가능 정보 분리", "수요처 후보 정리", "비기밀 제안서 구성", "산출물 묶기"],
+      stream: [
+        { title: "비기밀 제안서", file: "non_confidential_one_pager.docx", progress: "82%" },
+        { title: "수요처 후보", file: "buyer_targets.csv", progress: "72%" },
+        { title: "거래자료 묶음", file: "deal_package.zip", progress: "65%" },
+      ],
+      table: {
+        title: "기술거래 패키지",
+        columns: ["산출물", "형식", "상태"],
+        rows: [["비기밀 1페이지 제안서", "DOCX", hasAnswer ? "구조 갱신" : "준비"], ["수요처 후보표", "CSV", "준비"], ["근거원장 요약", "JSON", hasAnswer ? "판단 기준 저장" : "대기"]],
+      },
+      evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "패키지 구성" }, { label: "검증 항목", value: "공개범위·NDA·수요처" }, { label: "주요 산출물", value: "DOCX·CSV·ZIP" }],
+      statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "거래자료" }, { label: "처리 화면", value: "제안서·수요처" }, { label: "다음 이동", value: nextAfter(scene) }],
+    };
+  }
+
+  return {
+    scene,
+    headline: "자료 검색 · 후보 정렬 · 근거 생성",
+    activeTab: step.id.includes("kipris") ? "KIPRIS" : step.id.includes("uspto") ? "USPTO" : step.id.includes("espacenet") ? "Espacenet" : "Google Patents",
+    url: step.id.includes("kipris") ? "https://www.kipris.or.kr/search/patent" : step.id.includes("uspto") ? "https://ppubs.uspto.gov/pubwebapp/" : step.id.includes("espacenet") ? "https://worldwide.espacenet.com/patent/search" : "https://patents.google.com/advanced",
+    command: hasAnswer
+      ? '("도심항공교통" OR "UAM") AND ("착륙 순서" OR "슬롯 배정") -game -toy'
+      : '("urban air mobility" OR "UAM" OR "vertiport") AND ("landing sequence" OR "slot allocation")',
+    browserTabs: ["KIPRIS", "Google Patents", "USPTO", "Espacenet", "J-PlatPat"],
+    sourceCards: [
+      { label: "KIPRIS", value: hasAnswer ? "우선 정렬" : "18건 수집", progress: "72%" },
+      { label: "Google Patents", value: hasAnswer ? "보조 근거" : "42건 수집", progress: "78%" },
+      { label: "USPTO", value: "15건 검토", progress: "65%" },
+      { label: "Espacenet", value: "패밀리 확인", progress: "70%" },
+    ],
+    logs: hasAnswer ? ["사용자 판단 수신", "검색 조건 재정렬", "후보 표 갱신", "근거원장 저장"] : waitingForAnswer ? ["자료 정리 완료", "중복 후보 제거", "사용자 판단 요청"] : ["검색식 생성", "자료 소스 연결", "문헌 후보 수집", "문헌 표 생성"],
+    stream: [
+      { title: "검색 결과 수집", file: "patent_search_result.json", progress: "82%" },
+      { title: "중복 문헌 제거", file: "family_normalized.csv", progress: "76%" },
+      { title: "근거문장 추출", file: "evidence_anchor.json", progress: "68%" },
+    ],
+    table: {
+      title: "문헌 후보 표",
+      columns: ["문헌번호", "출원인", "국가", "관련도", "처리 방향"],
+      rows: hasAnswer
+        ? [["KR20230098765A", "한국항공기술원", "KR", 94, "우선 검토"], ["US20240123456A1", "Aero Mobility Inc.", "US", 86, "보조 근거"], ["JP2022123456A", "SkyRoute Systems", "JP", 72, "후순위"]]
+        : [["US20240123456A1", "Aero Mobility Inc.", "US", 91, "대표 후보"], ["KR20230098765A", "한국항공기술원", "KR", 88, "대표 후보"], ["EP4219081A1", "Urban Air Grid", "EP", 81, "보조 후보"]],
+    },
+    evidence: [{ label: "작업 상태", value: waitingForAnswer ? "판단 대기" : "문헌 검색" }, { label: "검증 항목", value: "출처·중복·청구항 충돌" }, { label: "주요 산출물", value: "표·DOCX·JSON" }],
+    statusTiles: [{ label: "현재 소작업", value: step.title }, { label: "작업 유형", value: "문헌 검색" }, { label: "처리 화면", value: "검색·정렬·표" }, { label: "다음 이동", value: nextAfter(scene) }],
+  };
 }
 
 function sceneLabel(scene: OpenKitchenScene) {
@@ -431,10 +488,6 @@ function nextAfter(scene: OpenKitchenScene) {
     draft: "RQI 검증",
     package: "외부 전달 전 검증",
   }[scene];
-}
-
-function getWorkbenchTitle(step: OpenKitchenStep, scene: OpenKitchenScene) {
-  return `${step.title} · ${sceneLabel(scene)} 작업실`;
 }
 
 function inferOpenKitchenScene(step: OpenKitchenStep): OpenKitchenScene {
