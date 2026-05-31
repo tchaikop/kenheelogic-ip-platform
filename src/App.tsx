@@ -153,6 +153,18 @@ function App() {
     .map(([taskId]) => taskId);
   const workViewActive = appState.viewMode === "stageFocus" || appState.viewMode === "manual";
 
+  const handleQuestionAnswer = useCallback((answer: string) => {
+    const trimmed = answer.trim();
+    if (!trimmed) return;
+    setActiveQuestionPrompt((current) => {
+      if (!current) return null;
+      const key = getQuestionKey(current.taskId, current.internalStepId);
+      setQuestionAnswers((answers) => ({ ...answers, [key]: trimmed }));
+      setWorkChatMessages((messages) => [...messages, { role: "user", content: trimmed, relatedTaskId: current.taskId, relatedInternalStepId: current.internalStepId }]);
+      return { ...current, status: "answered", answer: trimmed };
+    });
+  }, []);
+
   const resetGuideState = useCallback(() => {
     setDemoStepIndex(0);
     setActiveQuestionPrompt(null);
@@ -278,7 +290,7 @@ function App() {
     const scriptedAnswer = activeQuestionPrompt.scriptedAnswer ?? "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘.";
     const timer = window.setTimeout(() => handleQuestionAnswer(scriptedAnswer), 1100);
     return () => window.clearTimeout(timer);
-  }, [activeQuestionPrompt, appState.mode, currentDemoStep.type]);
+  }, [activeQuestionPrompt, appState.mode, currentDemoStep.type, handleQuestionAnswer]);
 
   const moveToLive = (patch: Partial<AppState> = {}) => {
     setAppState((current) => ({
@@ -374,18 +386,6 @@ function App() {
     });
     setWorkChatMessages((messages) => [...messages, { role: "assistant", content: prompt.question, relatedTaskId: prompt.taskId, relatedInternalStepId: prompt.internalStepId }]);
   };
-
-  const handleQuestionAnswer = useCallback((answer: string) => {
-    const trimmed = answer.trim();
-    if (!trimmed) return;
-    setActiveQuestionPrompt((current) => {
-      if (!current) return null;
-      const key = getQuestionKey(current.taskId, current.internalStepId);
-      setQuestionAnswers((answers) => ({ ...answers, [key]: trimmed }));
-      setWorkChatMessages((messages) => [...messages, { role: "user", content: trimmed, relatedTaskId: current.taskId, relatedInternalStepId: current.internalStepId }]);
-      return { ...current, status: "answered", answer: trimmed };
-    });
-  }, []);
 
   const handleSelectStage = (stageId: string) => {
     if (suppressNextManualActionRef.current) return;
