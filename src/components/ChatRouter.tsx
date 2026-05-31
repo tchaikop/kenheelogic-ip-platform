@@ -76,9 +76,8 @@ export function ChatRouter({
     if (waitingForWorkAnswer && onQuestionAnswer) {
       onQuestionAnswer(trimmed);
       setFloatingResponse({
-        question: trimmed,
-        answer:
-          "답변을 받았습니다. 이 기준을 현재 소작업의 처리 조건으로 반영합니다. 표, 근거원장, 다음 산출물의 우선순위를 이 답변 기준으로 다시 정렬하겠습니다.",
+        question: activeQuestionPrompt?.question ?? "현재 작업 판단 기준 확인",
+        answer: `사용자 답변: ${trimmed}\n\n이 기준을 현재 소작업의 처리 조건으로 반영합니다. 검색식, 후보 표, 근거원장, 다음 산출물의 우선순위를 이 답변 기준으로 다시 정렬하겠습니다.`,
         relatedTaskId: activeQuestionPrompt?.taskId,
       });
       setInput("");
@@ -100,6 +99,32 @@ export function ChatRouter({
     textareaRef.current?.focus({ preventScroll: true });
     window.requestAnimationFrame(resizeInput);
   }, [waitingForWorkAnswer, walkthroughMode, activeQuestionPrompt?.internalStepId]);
+
+  useEffect(() => {
+    if (!activeQuestionPrompt) return;
+
+    if (activeQuestionPrompt.status === "waiting") {
+      setFloatingResponse({
+        question: activeQuestionPrompt.question,
+        answer: `현재 소작업: ${activeQuestionPrompt.taskTitle}\n세부 작업: ${activeQuestionPrompt.internalStepTitle}\n\n이 지점은 AI가 임의로 결론을 내리면 안 되는 판단 구간입니다. 하단 입력창에 답변하면 그 기준으로 검색 결과, 표, 근거원장, 다음 산출물을 다시 정렬합니다.`,
+        relatedTaskId: activeQuestionPrompt.taskId,
+      });
+      return;
+    }
+
+    if (activeQuestionPrompt.status === "answered" && activeQuestionPrompt.answer) {
+      setFloatingResponse({
+        question: activeQuestionPrompt.question,
+        answer: `사용자 답변을 반영했습니다.\n\n답변: ${activeQuestionPrompt.answer}\n\n이제 이 기준으로 현재 소작업의 결과를 보정하고 다음 소작업으로 넘깁니다.`,
+        relatedTaskId: activeQuestionPrompt.taskId,
+      });
+    }
+  }, [
+    activeQuestionPrompt?.taskId,
+    activeQuestionPrompt?.internalStepId,
+    activeQuestionPrompt?.status,
+    activeQuestionPrompt?.answer,
+  ]);
 
   const displayedValue =
     input ||
@@ -199,38 +224,54 @@ export function ChatRouter({
       </section>
 
       {floatingResponse && (
-        <FloatingAIAnswer response={floatingResponse} onClose={() => setFloatingResponse(null)} />
+        <FloatingAIAnswer
+          response={floatingResponse}
+          isDecisionPrompt={waitingForWorkAnswer}
+          onClose={() => setFloatingResponse(null)}
+        />
       )}
     </>
   );
 }
 
-function FloatingAIAnswer({ response, onClose }: { response: AssistantResponse; onClose: () => void }) {
+function FloatingAIAnswer({
+  response,
+  isDecisionPrompt,
+  onClose,
+}: {
+  response: AssistantResponse;
+  isDecisionPrompt?: boolean;
+  onClose: () => void;
+}) {
   return (
-    <div data-interactive-zone="ai-answer-bubble" className="fixed bottom-6 left-6 z-[160] w-[min(520px,calc(100vw-2rem))]">
-      <div className="rounded-[28px] border-2 border-fuchsia-300 bg-gradient-to-br from-white via-fuchsia-50 to-cyan-50 p-4 text-slate-950 shadow-[0_28px_90px_rgba(88,28,135,0.55),0_0_48px_rgba(34,211,238,0.28)]">
+    <div data-interactive-zone="ai-answer-bubble" className="fixed bottom-6 left-6 z-[180] w-[min(560px,calc(100vw-2rem))]">
+      <div className="rounded-[30px] border-2 border-fuchsia-300 bg-gradient-to-br from-white via-fuchsia-50 to-cyan-50 p-4 text-slate-950 shadow-[0_28px_90px_rgba(88,28,135,0.65),0_0_58px_rgba(34,211,238,0.36)]">
         <div className="flex items-start gap-3">
-          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-cyan-100 shadow-[0_0_28px_rgba(34,211,238,0.48)]">
-            <Bot className="h-7 w-7" />
-            <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-fuchsia-400 shadow-[0_0_16px_rgba(217,70,239,0.9)]" />
+          <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-cyan-100 shadow-[0_0_32px_rgba(34,211,238,0.55)]">
+            <Bot className="h-8 w-8" />
+            <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full bg-fuchsia-400 shadow-[0_0_16px_rgba(217,70,239,0.9)]" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-[11px] font-black uppercase tracking-[0.18em] text-fuchsia-800">AI RESPONSE</div>
-                <div className="mt-1 text-sm font-black text-slate-950">질문에 대한 플랫폼 응답</div>
+                <div className="text-[11px] font-black uppercase tracking-[0.18em] text-fuchsia-800">
+                  {isDecisionPrompt ? "AI DECISION REQUEST" : "AI RESPONSE"}
+                </div>
+                <div className="mt-1 text-sm font-black text-slate-950">
+                  {isDecisionPrompt ? "사용자 판단이 필요한 지점" : "질문에 대한 플랫폼 응답"}
+                </div>
               </div>
               <button type="button" onClick={onClose} className="rounded-full border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100" aria-label="Close AI response">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
             <div className="mt-3 rounded-2xl border border-slate-200 bg-white/88 px-3 py-2">
-              <div className="text-xs font-bold text-slate-500">사용자 질문</div>
+              <div className="text-xs font-bold text-slate-500">AI 질문</div>
               <p className="mt-1 text-sm font-semibold leading-5 text-slate-900">{response.question}</p>
             </div>
             <div className="mt-2 rounded-2xl border border-cyan-200 bg-cyan-50 px-3 py-2">
-              <div className="text-xs font-bold text-cyan-800">AI 답변</div>
-              <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-line text-sm leading-6 text-slate-800">{response.answer}</p>
+              <div className="text-xs font-bold text-cyan-800">AI 설명</div>
+              <p className="mt-1 max-h-44 overflow-y-auto whitespace-pre-line text-sm leading-6 text-slate-800">{response.answer}</p>
             </div>
           </div>
         </div>
