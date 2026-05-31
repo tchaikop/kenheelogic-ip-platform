@@ -19,17 +19,15 @@ export function ProjectStatusBar({
     ? selectedTask.order / selectedStage.tasks.length
     : 0;
   const progressPercent = idle ? 0 : Math.min(100, Math.round(stageBase + taskRatio * 25));
+  const projectLabel = idle ? "새 IP 작업을 시작하세요" : project.title;
   const stageLabel = idle ? "작업 시작 대기" : `Stage ${selectedStage.order} / ${selectedStage.title}`;
-  const taskLabel = idle ? "ChatRouter 입력 대기" : `${selectedTask.order}. ${selectedTask.name}`;
+  const taskLabel = idle ? "입력 대기" : `${selectedTask.order}. ${selectedTask.name}`;
 
   return (
     <section className="rounded-lg border border-white/10 bg-slate-950/70 p-4">
       <div className="grid gap-3 text-sm md:grid-cols-2 xl:grid-cols-[1.4fr_0.9fr_0.9fr_0.7fr]">
-        <StatusItem label="프로젝트명" value={project.title} />
-        <StatusItem
-          label="현재 단계"
-          value={stageLabel}
-        />
+        <StatusItem label="프로젝트" value={projectLabel} />
+        <StatusItem label="현재 단계" value={stageLabel} />
         <StatusItem label="현재 소작업" value={taskLabel} />
         <StatusItem label="진행률" value={`${progressPercent}%`} />
       </div>
@@ -51,20 +49,30 @@ export function ProjectStatusBar({
         ))}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-slate-300">
-        <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
-          <Clock3 className="h-3.5 w-3.5" />
-          마지막 저장 {project.lastSavedAt}
-        </span>
-        <Meta label="상태" value="작업 준비" />
-        <Meta label="데이터 기준일" value={project.dataSnapshotDate} />
-        <Meta label="모델" value={project.modelVersion} />
-        <Meta label="프롬프트" value={project.promptVersion} />
-        <Meta label="검색식" value={project.searchQueryVersion} />
-        <Meta label="제어 구조" value="소작업 단위 검증" />
-        <button className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-teal-300/25 bg-teal-300/10 px-2.5 py-1.5 text-teal-100">
-          <RotateCcw className="h-3.5 w-3.5" />
-          마지막 완료 단계에서 재개
-        </button>
+        {idle ? (
+          <>
+            <Meta label="상태" value="작업 시작 전" />
+            <Meta label="입력" value="하단 콘솔에서 선택 또는 질문" />
+            <Meta label="데모" value="자동 가이드 진행 가능" />
+          </>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1.5">
+              <Clock3 className="h-3.5 w-3.5" />
+              마지막 저장 {project.lastSavedAt}
+            </span>
+            <Meta label="상태" value="작업 진행" />
+            <Meta label="데이터 기준일" value={project.dataSnapshotDate} />
+            <Meta label="모델" value={project.modelVersion} />
+            <Meta label="프롬프트" value={project.promptVersion} />
+            <Meta label="검색식" value={project.searchQueryVersion} />
+            <Meta label="제어 구조" value="소작업 단위 검증" />
+            <button className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-teal-300/25 bg-teal-300/10 px-2.5 py-1.5 text-teal-100">
+              <RotateCcw className="h-3.5 w-3.5" />
+              마지막 완료 단계에서 재개
+            </button>
+          </>
+        )}
       </div>
     </section>
   );
