@@ -5,6 +5,7 @@ import type { Artifact, Candidate, Project } from "../types/workflow";
 export interface AssistantResponse {
   question: string;
   answer: string;
+  userAnswer?: string;
   relatedStageId?: string;
   relatedTaskId?: string;
 }
@@ -86,7 +87,8 @@ export function ChatRouter({
         kind: "decisionApplied",
         response: {
           question: activeQuestionPrompt?.question ?? "현재 작업 판단 기준 확인",
-          answer: buildAppliedDecisionMessage(trimmed),
+          userAnswer: trimmed,
+          answer: buildAppliedDecisionMessage(trimmed, activeQuestionPrompt),
           relatedTaskId: activeQuestionPrompt?.taskId,
         },
       });
@@ -121,7 +123,7 @@ export function ChatRouter({
         kind: "decisionPrompt",
         response: {
           question: activeQuestionPrompt.question,
-          answer: `현재 소작업: ${activeQuestionPrompt.taskTitle}\n세부 작업: ${activeQuestionPrompt.internalStepTitle}\n\n지금은 AI가 임의로 결론을 내리면 안 되는 판단 구간입니다.\nGoogle Patents 후보 42건과 KIPRIS 국내 문헌 18건을 비교하는 중이며, 검색 범위를 넓히면 후보는 늘어나지만 등록가능성 판단은 흐려질 수 있습니다.\n하단 입력창에 답하면 그 기준으로 검색식, 후보 표, 근거원장, 다음 산출물을 다시 정렬합니다.`,
+          answer: buildDecisionPromptMessage(activeQuestionPrompt),
           relatedTaskId: activeQuestionPrompt.taskId,
         },
       });
@@ -133,7 +135,8 @@ export function ChatRouter({
         kind: "decisionApplied",
         response: {
           question: activeQuestionPrompt.question,
-          answer: buildAppliedDecisionMessage(activeQuestionPrompt.answer),
+          userAnswer: activeQuestionPrompt.answer,
+          answer: buildAppliedDecisionMessage(activeQuestionPrompt.answer, activeQuestionPrompt),
           relatedTaskId: activeQuestionPrompt.taskId,
         },
       });
@@ -147,7 +150,7 @@ export function ChatRouter({
 
   useEffect(() => {
     if (floatingResponse?.kind !== "decisionApplied") return;
-    const timer = window.setTimeout(() => setFloatingResponse(null), 2600);
+    const timer = window.setTimeout(() => setFloatingResponse(null), 3200);
     return () => window.clearTimeout(timer);
   }, [floatingResponse?.kind, floatingResponse?.response.answer]);
 
@@ -200,7 +203,7 @@ export function ChatRouter({
 
         {waitingForWorkAnswer && (
           <div className="mt-3 rounded-md border border-amber-200/60 bg-amber-100/15 px-3 py-2 text-xs font-semibold text-amber-50">
-            AI 질문 답변 대기 · 아래 입력창 답변이 현재 작업에 반영됩니다.
+            AI 질문 답변 대기 · 전체 작업 흐름은 이 판단이 끝날 때까지 현재 소작업에 고정됩니다.
           </div>
         )}
 
@@ -272,7 +275,7 @@ function FloatingAIAnswer({
   const isDecisionApplied = kind === "decisionApplied";
 
   return (
-    <div data-interactive-zone="ai-answer-bubble" className="fixed bottom-6 left-6 z-[180] w-[min(560px,calc(100vw-2rem))]">
+    <div data-interactive-zone="ai-answer-bubble" className="fixed bottom-6 left-6 z-[180] w-[min(640px,calc(100vw-2rem))]">
       <div className="rounded-[30px] border-2 border-fuchsia-300 bg-gradient-to-br from-white via-fuchsia-50 to-cyan-50 p-4 text-slate-950 shadow-[0_28px_90px_rgba(88,28,135,0.65),0_0_58px_rgba(34,211,238,0.36)]">
         <div className="flex items-start gap-3">
           <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-slate-950 text-cyan-100 shadow-[0_0_32px_rgba(34,211,238,0.55)]">
@@ -286,24 +289,55 @@ function FloatingAIAnswer({
                   {isDecisionPrompt ? "AI DECISION REQUEST" : isDecisionApplied ? "AI DECISION APPLIED" : "AI RESPONSE"}
                 </div>
                 <div className="mt-1 text-sm font-black text-slate-950">
-                  {isDecisionPrompt ? "사용자 판단이 필요한 지점" : isDecisionApplied ? "답변 반영 후 작업 재정렬" : "질문에 대한 플랫폼 응답"}
+                  {isDecisionPrompt ? "작업 정지 · 사용자 판단 대기" : isDecisionApplied ? "사용자 답변 반영 · 작업 재정렬" : "질문에 대한 플랫폼 응답"}
                 </div>
               </div>
               <button type="button" onClick={onClose} className="rounded-full border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100" aria-label="Close AI response">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="mt-3 rounded-2xl border border-slate-200 bg-white/88 px-3 py-2">
-              <div className="text-xs font-bold text-slate-500">AI 질문</div>
-              <p className="mt-1 text-sm font-semibold leading-5 text-slate-900">{response.question}</p>
-            </div>
-            <div className="mt-2 rounded-2xl border border-cyan-200 bg-cyan-50 px-3 py-2">
-              <div className="text-xs font-bold text-cyan-800">AI 설명</div>
+
+            {(isDecisionPrompt || isDecisionApplied) && (
+              <div className="mt-3 rounded-2xl border border-fuchsia-200 bg-fuchsia-50 px-3 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-black text-fuchsia-800">AI 질문</div>
+                  <span className="rounded-full bg-fuchsia-200 px-2 py-0.5 text-[10px] font-black text-fuchsia-900">AI</span>
+                </div>
+                <p className="mt-1 text-sm font-semibold leading-5 text-slate-900">{response.question}</p>
+              </div>
+            )}
+
+            {isDecisionApplied && response.userAnswer && (
+              <div className="ml-8 mt-2 rounded-2xl border border-amber-300 bg-amber-100 px-3 py-2 shadow-[0_0_20px_rgba(251,191,36,0.2)]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-black text-amber-900">사용자 답변</div>
+                  <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-black text-amber-950">USER</span>
+                </div>
+                <p className="mt-1 text-sm font-semibold leading-5 text-slate-950">{response.userAnswer}</p>
+              </div>
+            )}
+
+            <div className={["mt-2 rounded-2xl border px-3 py-2", isDecisionApplied ? "border-emerald-300 bg-emerald-50" : "border-cyan-200 bg-cyan-50"].join(" ")}>
+              <div className="flex items-center justify-between gap-2">
+                <div className={["text-xs font-black", isDecisionApplied ? "text-emerald-800" : "text-cyan-800"].join(" ")}>{isDecisionApplied ? "AI 반영 작업" : isDecisionPrompt ? "AI 판단 설명" : "AI 설명"}</div>
+                {(isDecisionPrompt || isDecisionApplied) && (
+                  <span className={["rounded-full px-2 py-0.5 text-[10px] font-black", isDecisionApplied ? "bg-emerald-200 text-emerald-900" : "bg-cyan-200 text-cyan-900"].join(" ")}>{isDecisionApplied ? "REORDERING" : "PAUSED"}</span>
+                )}
+              </div>
               <p className="mt-1 max-h-44 overflow-y-auto whitespace-pre-line text-sm leading-6 text-slate-800">{response.answer}</p>
             </div>
+
+            {(isDecisionPrompt || isDecisionApplied) && (
+              <div className="mt-3 grid grid-cols-3 gap-1.5 text-[11px] font-semibold">
+                <StatusPill active label="작업 정지" />
+                <StatusPill active={isDecisionApplied} label="답변 반영" />
+                <StatusPill active={isDecisionApplied} label="다음 소작업 준비" />
+              </div>
+            )}
+
             {isDecisionApplied && (
               <div className="mt-2 text-[11px] font-semibold text-fuchsia-700">
-                잠시 후 이 협의창은 닫히고 현재 소작업은 다음 내부 단계로 이동합니다.
+                협의창이 닫히기 전까지 작업상세창과 작업실은 현재 소작업에 고정됩니다.
               </div>
             )}
           </div>
@@ -313,8 +347,36 @@ function FloatingAIAnswer({
   );
 }
 
-function buildAppliedDecisionMessage(answer: string) {
-  return `사용자 답변을 반영했습니다.\n\n답변: ${answer}\n\n검색 범위를 국내 적용 가능성과 등록가능성 중심으로 재정렬합니다.\nKIPRIS 국내 문헌 18건을 우선 검토 대상으로 올리고, Google Patents 후보 42건은 보조 근거군으로 분류합니다.\n대표 후보는 42건 전체 표시가 아니라 관련도·청구항 충돌 위험·한국 적용 공백을 기준으로 압축합니다.\n\n이제 후보 표와 근거원장을 갱신한 뒤 현재 작업창을 닫고 다음 내부 소작업으로 넘깁니다.`;
+function StatusPill({ label, active }: { label: string; active: boolean }) {
+  return (
+    <span className={["rounded-full border px-2 py-1 text-center", active ? "border-emerald-300 bg-emerald-100 text-emerald-900" : "border-slate-200 bg-white text-slate-500"].join(" ")}>{label}</span>
+  );
+}
+
+function buildDecisionPromptMessage(prompt: ActiveQuestionPrompt) {
+  return `현재 소작업: ${prompt.taskTitle}
+세부 작업: ${prompt.internalStepTitle}
+
+이 판단이 끝날 때까지 작업상세창과 작업실은 현재 소작업에 고정됩니다.
+AI가 임의로 다음 단계로 넘어가지 않고, 사용자의 기준을 받은 뒤 검색식·후보 표·근거원장·다음 산출물을 재정렬합니다.
+
+하단 입력창에 답변하면 이 소작업의 처리 기준으로 반영합니다.`;
+}
+
+function buildAppliedDecisionMessage(answer: string, prompt?: ActiveQuestionPrompt | null) {
+  const stepTitle = prompt?.internalStepTitle ?? "현재 세부 작업";
+  return `사용자 기준을 ${stepTitle}에 반영합니다.
+
+1. 입력 기준 수신
+- ${answer}
+
+2. 작업 재정렬
+- 검색식 또는 계산 조건을 사용자 기준에 맞게 다시 좁힙니다.
+- 후보 표의 우선순위를 다시 정리합니다.
+- 근거원장에 사용자 판단 기준을 남깁니다.
+
+3. 다음 이동 조건
+- 이 반영 작업이 끝난 뒤 현재 작업실을 닫고 작업상세창의 다음 내부 소작업으로 이동합니다.`;
 }
 
 export function buildAssistantResponse(
