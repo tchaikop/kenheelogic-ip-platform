@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Header } from "./components/Header";
 import {
   ChatRouter,
@@ -215,6 +215,69 @@ function App() {
       }, 140);
     }
   }, []);
+
+  const resetToInitialView = useCallback(() => {
+    setAppState((current) => ({
+      ...current,
+      mode: "live",
+      viewMode: "chatInput",
+      activeStageId: "",
+      activeTaskId: "",
+      focusedStageId: null,
+      activeDrawerType: null,
+      activeDrawerTaskId: null,
+      routerSelection: null,
+      taskStatusMap: {},
+      assistantRelatedStageId: null,
+      assistantRelatedTaskId: null,
+    }));
+    setDemoStepIndex(0);
+    setActiveQuestionPrompt(null);
+    setQuestionAnswers({});
+    window.setTimeout(() => {
+      chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  }, []);
+
+  const restartGuide = useCallback(() => {
+    suppressNextManualActionRef.current = true;
+    setDemoStepIndex(0);
+    setActiveQuestionPrompt(null);
+    setQuestionAnswers({});
+    setAppState(buildDemoState(aiRecommendationDemoSteps[0], []));
+    window.setTimeout(() => {
+      heroRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+    window.setTimeout(() => {
+      suppressNextManualActionRef.current = false;
+    }, 180);
+  }, []);
+
+  const handleBackgroundClick = useCallback(
+    (event: MouseEvent<HTMLElement>) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest(
+          [
+            "[data-interactive-zone]",
+            "[data-stage-card-id]",
+            "[data-task-button-id]",
+            "button",
+            "a",
+            "input",
+            "textarea",
+            "select",
+            "[role='button']",
+          ].join(","),
+        )
+      ) {
+        return;
+      }
+
+      resetToInitialView();
+    },
+    [resetToInitialView],
+  );
 
   useEffect(() => {
     const stopOnUserInput = () => {
@@ -729,6 +792,7 @@ function App() {
 
   return (
     <main
+      onClick={handleBackgroundClick}
       className={[
         "mx-auto flex min-h-screen w-full max-w-[1720px] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8",
         shortsCaptureMode ? "max-[640px]:gap-2 max-[640px]:px-3 max-[640px]:py-2" : "",
@@ -743,6 +807,15 @@ function App() {
         selectedTask={activeTask}
         idle={!workViewActive}
       />
+      <div className="flex justify-end" data-interactive-zone="demo-control">
+        <button
+          type="button"
+          onClick={restartGuide}
+          className="rounded-md border border-cyan-200/35 bg-cyan-300/12 px-3 py-1.5 text-xs font-semibold text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,0.14)] transition hover:border-cyan-100/70 hover:bg-cyan-200/20"
+        >
+          자동 가이드 켜기
+        </button>
+      </div>
 
       <section className="flex flex-1 flex-col gap-4">
         <StageBoard

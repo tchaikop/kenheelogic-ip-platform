@@ -78,8 +78,8 @@ export function OpenKitchenModal({
   const Icon = meta.Icon;
 
   return (
-    <div className="fixed inset-0 z-[70] pointer-events-none">
-      <div className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]" aria-hidden="true" />
+    <div className="fixed inset-0 z-[70] pointer-events-none" data-interactive-zone="open-kitchen">
+      <div className="absolute inset-0 bg-slate-950/15" aria-hidden="true" />
       <section
         data-open-kitchen-step-id={step.id}
         data-open-kitchen-scene={scene}

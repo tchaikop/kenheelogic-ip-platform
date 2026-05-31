@@ -53,7 +53,10 @@ export function AssistantDrawer({
   };
 
   return (
-    <aside className="fixed right-4 top-4 z-50 flex max-h-[calc(100vh-2rem)] w-[min(480px,calc(100vw-2rem))] flex-col rounded-lg border border-teal-200/35 bg-slate-950/94 p-4 shadow-[0_0_0_1px_rgba(45,212,191,0.2),0_0_42px_rgba(45,212,191,0.24)] backdrop-blur-xl">
+    <aside
+      data-interactive-zone="assistant-drawer"
+      className="fixed right-4 top-4 z-50 flex max-h-[calc(100vh-2rem)] w-[min(480px,calc(100vw-2rem))] flex-col rounded-lg border border-teal-200/35 bg-slate-950/94 p-4 shadow-[0_0_0_1px_rgba(45,212,191,0.2),0_0_42px_rgba(45,212,191,0.24)] backdrop-blur-xl"
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="inline-flex items-center gap-2 text-xs text-teal-100/75">

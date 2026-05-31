@@ -270,6 +270,7 @@ export function ControlPanel({
   return (
     <>
       <aside
+        data-interactive-zone="task-drawer"
         data-capture-focus="drawer"
         data-task-drawer="compact"
         className={[

@@ -39,6 +39,7 @@ export const StageBoard = forwardRef<HTMLElement, StageBoardProps>(function Stag
   return (
     <section
       ref={ref}
+      data-interactive-zone="stage-board"
       onClickCapture={handleStageClickCapture}
       className={[
         "relative rounded-lg border border-cyan-200/12 bg-black/24 px-4 pb-6 pt-6",

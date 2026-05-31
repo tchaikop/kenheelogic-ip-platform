@@ -105,6 +105,7 @@ export function ChatRouter({
 
   return (
     <section
+      data-interactive-zone="chat-router"
       onPointerDown={onActivate}
       className={[
         "rounded-lg border bg-cyan-900/45 p-4 backdrop-blur",
