@@ -1,7 +1,6 @@
 import {
   Activity,
   ArrowRight,
-  Bot,
   CheckCircle2,
   Database,
   FileText,
@@ -71,18 +70,18 @@ export function OpenKitchenModal({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full border border-fuchsia-100/40 bg-fuchsia-200/14 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-fuchsia-50">
-                    OPEN KITCHEN · LIVE AI WORKBENCH
+                    LIVE RESEARCH WORKBENCH
                   </span>
                   <span className="rounded-full border border-cyan-200/40 bg-cyan-200/12 px-2.5 py-1 text-xs font-bold text-cyan-50">
-                    문헌 검색 · 표 생성 · 근거 정렬
+                    자료 검색 · 후보 정렬 · 근거 생성
                   </span>
                   <span className="rounded-full border border-emerald-300/40 bg-emerald-300/12 px-2.5 py-1 text-xs font-bold text-emerald-100">
-                    {hasAnswer ? "답변 기준 반영" : waitingForAnswer ? "사용자 판단 확인" : "AI 작업 진행"}
+                    {hasAnswer ? "답변 기준 반영" : waitingForAnswer ? "판단 입력 대기" : "실시간 처리"}
                   </span>
                 </div>
-                <h2 className="mt-2 text-2xl font-black text-white">{getOpenKitchenTitle(step, scene)}</h2>
+                <h2 className="mt-2 text-2xl font-black text-white">{getWorkbenchTitle(step, scene)}</h2>
                 <p className="mt-1 text-sm leading-6 text-fuchsia-50/78">
-                  검색 화면, 수집 로그, 후보 표, 근거원장, AI 질문이 함께 움직이며 결과가 만들어지는 과정을 보여줍니다.
+                  검색창, 자료 소스, 수집 로그, 후보 표, 근거원장이 함께 움직이며 결과가 생성되는 과정을 보여줍니다.
                 </p>
               </div>
             </div>
@@ -90,7 +89,7 @@ export function OpenKitchenModal({
               type="button"
               onClick={onClose}
               className="rounded-xl border border-fuchsia-100/40 bg-white/10 px-3 py-2 text-xs font-semibold text-fuchsia-50 transition hover:bg-white/18"
-              aria-label="Close Open Kitchen workspace"
+              aria-label="Close research workbench"
             >
               <X className="h-4 w-4" />
             </button>
@@ -98,9 +97,7 @@ export function OpenKitchenModal({
         </header>
 
         <div className="overflow-y-auto p-5">
-          <RobotSpeech scene={scene} step={step} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} answer={answer} />
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-[245px_minmax(0,1fr)_285px]">
+          <div className="grid gap-4 lg:grid-cols-[250px_minmax(0,1fr)_290px]">
             <LiveActivityRail scene={scene} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
 
             <main className="min-w-0 rounded-2xl border border-fuchsia-200/25 bg-slate-950/76 p-4 shadow-[inset_0_0_50px_rgba(217,70,239,0.12)]">
@@ -116,56 +113,11 @@ export function OpenKitchenModal({
             <EvidencePanel scene={scene} step={step} hasAnswer={hasAnswer} waitingForAnswer={waitingForAnswer} />
           </div>
 
-          {waitingForAnswer && <WaitingCard />}
           {answer && <Reflection answer={answer} scene={scene} />}
           <FlowStrip waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
         </div>
       </section>
     </div>
-  );
-}
-
-function RobotSpeech({
-  scene,
-  step,
-  waitingForAnswer,
-  hasAnswer,
-  answer,
-}: {
-  scene: OpenKitchenScene;
-  step: OpenKitchenStep;
-  waitingForAnswer: boolean;
-  hasAnswer: boolean;
-  answer?: string;
-}) {
-  const title = waitingForAnswer
-    ? "사용자 판단이 필요한 지점입니다."
-    : hasAnswer
-      ? "답변을 반영해 작업 기준을 바꿨습니다."
-      : "AI가 현재 소작업을 처리 중입니다.";
-  const body = waitingForAnswer
-    ? "후보를 넓게 잡을지, 등록가능성과 국내 적용 가능성을 우선할지 확인해야 합니다. 하단 입력창에 답하면 그 기준으로 검색식과 후보 표를 다시 정렬합니다."
-    : hasAnswer
-      ? `답변: ${answer}\n이 기준으로 검색식, 후보 표, 근거원장, 다음 산출물의 우선순위를 갱신합니다.`
-      : `${sceneLabel(scene)} 작업에서 ${step.title}을 처리하고 있습니다. 지금은 단순 결과가 아니라 검색·정렬·계산·검증의 중간 과정을 보여주는 구간입니다.`;
-
-  return (
-    <section className="rounded-[24px] border border-fuchsia-200/45 bg-gradient-to-r from-white via-fuchsia-50 to-cyan-50 p-4 text-slate-950 shadow-[0_0_42px_rgba(217,70,239,0.32)]">
-      <div className="flex gap-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] border-2 border-fuchsia-300 bg-slate-950 text-cyan-100 shadow-[0_0_28px_rgba(34,211,238,0.46)]">
-          <Bot className="h-8 w-8" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="inline-flex rounded-full bg-slate-950 px-3 py-1 text-[11px] font-black tracking-[0.18em] text-cyan-100">
-            AI CO-PILOT SPEAKS
-          </div>
-          <div className="mt-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3">
-            <b>{title}</b>
-            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{body}</p>
-          </div>
-        </div>
-      </div>
-    </section>
   );
 }
 
@@ -183,8 +135,8 @@ function WorkStatus({
   return (
     <section className="grid gap-2 rounded-2xl border border-cyan-200/20 bg-white/[0.07] p-3 text-xs md:grid-cols-4">
       <Tile label="현재 소작업" value={step.title} />
-      <Tile label="작업 상태" value={hasAnswer ? "사용자 기준 반영" : waitingForAnswer ? "판단 확인" : sceneLabel(scene)} />
-      <Tile label="처리 화면" value="검색·표·근거" />
+      <Tile label="작업 상태" value={hasAnswer ? "답변 기준 반영" : waitingForAnswer ? "사용자 입력 대기" : sceneLabel(scene)} />
+      <Tile label="처리 화면" value="검색·정렬·표" />
       <Tile label="다음 이동" value={nextAfter(scene)} />
     </section>
   );
@@ -208,19 +160,20 @@ function LiveActivityRail({
   waitingForAnswer: boolean;
   hasAnswer: boolean;
 }) {
+  const items = logs(scene, waitingForAnswer, hasAnswer);
   return (
     <aside className="rounded-2xl border border-fuchsia-100/20 bg-black/34 p-3 text-xs">
       <div className="mb-3 flex items-center gap-2 font-black text-fuchsia-100">
         <Activity className="h-4 w-4" />
-        실시간 작업 로그
+        실시간 처리 로그
       </div>
       <div className="grid gap-2">
-        {logs(scene, waitingForAnswer, hasAnswer).map((item, index) => (
+        {items.map((item, index) => (
           <div
             key={item}
             className={[
               "rounded-xl border px-2 py-2",
-              index === logs(scene, waitingForAnswer, hasAnswer).length - 1
+              index === items.length - 1
                 ? "border-amber-300/35 bg-amber-300/12 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.18)]"
                 : "border-emerald-300/20 bg-emerald-300/8 text-emerald-50",
             ].join(" ")}
@@ -289,7 +242,30 @@ function SearchWorkbench({ hasAnswer }: { hasAnswer: boolean }) {
           ))}
         </div>
       </div>
+      <DocumentStream />
       <Table title="문헌 후보 표" columns={["문헌번호", "출원인", "국가", "관련도", "처리 방향"]} rows={rows} />
+    </div>
+  );
+}
+
+function DocumentStream() {
+  return (
+    <div className="grid gap-2 rounded-2xl border border-cyan-200/14 bg-black/24 p-3 text-xs md:grid-cols-3">
+      {[
+        ["검색 결과 수집", "patent_search_result.json"],
+        ["중복 문헌 제거", "family_normalized.csv"],
+        ["근거문장 추출", "evidence_anchor.json"],
+      ].map(([title, file]) => (
+        <div key={title} className="rounded-xl border border-cyan-200/14 bg-white/[0.05] p-2">
+          <div className="flex items-center gap-2 font-bold text-cyan-100">
+            <FileText className="h-4 w-4" /> {title}
+          </div>
+          <div className="mt-1 font-mono text-[11px] text-cyan-50/70">{file}</div>
+          <div className="mt-2 h-1.5 rounded-full bg-slate-800">
+            <div className="h-full w-4/5 rounded-full bg-fuchsia-300" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -373,15 +349,6 @@ function Info({ label, value }: { label: string; value: string }) {
   );
 }
 
-function WaitingCard() {
-  return (
-    <div className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-100 px-4 py-3 text-xs text-amber-950">
-      <b>사용자 판단 대기</b>
-      <p className="mt-1">하단 입력창에 답변하면 현재 소작업의 처리 기준에 반영됩니다.</p>
-    </div>
-  );
-}
-
 function Reflection({ answer, scene }: { answer: string; scene: OpenKitchenScene }) {
   return (
     <div className="mt-4 rounded-2xl border border-emerald-300/80 bg-emerald-100 px-4 py-3 text-xs text-emerald-950">
@@ -400,10 +367,10 @@ function FlowStrip({ waitingForAnswer, hasAnswer }: { waitingForAnswer: boolean;
   return (
     <div className="mt-4 rounded-2xl border border-fuchsia-100/20 bg-fuchsia-300/10 px-4 py-3 text-xs text-fuchsia-50">
       <div className="flex flex-wrap items-center gap-2 font-semibold">
-        <Bot className="h-4 w-4" /> AI 작업 <ArrowRight className="h-3.5 w-3.5" /> 사용자 판단 <ArrowRight className="h-3.5 w-3.5" /> 조건 반영 <ArrowRight className="h-3.5 w-3.5" /> 다음 소작업
+        자료 수집 <ArrowRight className="h-3.5 w-3.5" /> 후보 정렬 <ArrowRight className="h-3.5 w-3.5" /> 사용자 기준 반영 <ArrowRight className="h-3.5 w-3.5" /> 다음 소작업
       </div>
       <p className="mt-2 text-fuchsia-50/72">
-        {hasAnswer ? "사용자 기준이 반영되어 다음 산출물로 이동합니다." : waitingForAnswer ? "사용자 답변을 기다리고 있습니다." : "AI가 내부 작업을 처리하고 있습니다."}
+        {hasAnswer ? "사용자 기준이 반영되어 다음 산출물로 이동합니다." : waitingForAnswer ? "하단 입력창의 판단을 기다리고 있습니다." : "자료를 수집하고 후보 표를 생성하는 중입니다."}
       </p>
     </div>
   );
@@ -466,7 +433,7 @@ function nextAfter(scene: OpenKitchenScene) {
   }[scene];
 }
 
-function getOpenKitchenTitle(step: OpenKitchenStep, scene: OpenKitchenScene) {
+function getWorkbenchTitle(step: OpenKitchenStep, scene: OpenKitchenScene) {
   return `${step.title} · ${sceneLabel(scene)} 작업실`;
 }
 
