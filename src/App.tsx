@@ -782,13 +782,30 @@ function App() {
       ? "한국 적용 가능성을 우선하고, 등록가능성을 높이는 방향으로 정밀하게 좁혀줘."
       : "아이디어는 없고, 출원 가능성이 높은 특허 공백을 추천받고 싶습니다.";
 
+  const forcedInternalStepId =
+    appState.mode === "guide" &&
+    (currentDemoStep.type === "internalStep" ||
+      currentDemoStep.type === "openKitchen" ||
+      currentDemoStep.type === "aiQuestion" ||
+      currentDemoStep.type === "chatAnswer")
+      ? currentDemoStep.type === "chatAnswer"
+        ? activeQuestionPrompt?.internalStepId ?? "search-intent-check"
+        : currentDemoStep.internalStepId
+      : null;
+
   const forcedOpenKitchenStepId =
     appState.mode === "guide" &&
-    (currentDemoStep.type === "aiQuestion" || currentDemoStep.type === "chatAnswer")
-      ? currentDemoStep.type === "aiQuestion"
-        ? currentDemoStep.internalStepId
-        : activeQuestionPrompt?.internalStepId ?? "search-intent-check"
+    (currentDemoStep.type === "openKitchen" ||
+      currentDemoStep.type === "aiQuestion" ||
+      currentDemoStep.type === "chatAnswer")
+      ? forcedInternalStepId
       : null;
+
+  const autoOpenKitchenEnabled =
+    appState.mode === "guide" &&
+    (currentDemoStep.type === "openKitchen" ||
+      currentDemoStep.type === "aiQuestion" ||
+      currentDemoStep.type === "chatAnswer");
 
   return (
     <main
@@ -807,7 +824,7 @@ function App() {
         selectedTask={activeTask}
         idle={!workViewActive}
       />
-      <div className="flex justify-end" data-interactive-zone="demo-control">
+      <div className="flex justify-end" data-interactive-zone="guide-control">
         <button
           type="button"
           onClick={restartGuide}
@@ -873,6 +890,8 @@ function App() {
         captureMode={shortsCaptureMode}
         activeQuestionPrompt={activeQuestionPrompt}
         questionAnswers={questionAnswers}
+        autoOpenKitchenEnabled={autoOpenKitchenEnabled}
+        forcedInternalStepId={forcedInternalStepId}
         forcedOpenKitchenStepId={forcedOpenKitchenStepId}
         onQuestionPrompt={handleQuestionPrompt}
         onClose={() => {

@@ -116,6 +116,8 @@ export function OpenKitchenModal({
             <Info label="현재 작업실" value={`${meta.title} · ${step.title}`} />
           </div>
 
+          <CurrentWorkSummary step={step} scene={scene} waitingForAnswer={waitingForAnswer} hasAnswer={Boolean(answer)} />
+
           {scene === "search" && <SearchScene />}
           {scene === "calculate" && <CalculateScene />}
           {scene === "draft" && <DraftScene />}
@@ -123,7 +125,7 @@ export function OpenKitchenModal({
 
           {waitingForAnswer && <WaitingForAnswerCard />}
 
-          {answer && <AnswerReflectionCard answer={answer} scene={scene} />}
+          {answer && <AnswerReflectionCard answer={answer} scene={scene} step={step} />}
 
           {waitingForAnswer && (
             <div className="hidden rounded-lg border border-amber-300/75 bg-amber-100 px-3 py-2 text-xs text-amber-950 shadow-[0_0_24px_rgba(251,191,36,0.22)]">
@@ -157,74 +159,198 @@ export function OpenKitchenModal({
   );
 }
 
-function WaitingForAnswerCard() {
+function CurrentWorkSummary({
+  step,
+  scene,
+  waitingForAnswer,
+  hasAnswer,
+}: {
+  step: OpenKitchenStep;
+  scene: OpenKitchenScene;
+  waitingForAnswer: boolean;
+  hasAnswer: boolean;
+}) {
+  const state = hasAnswer
+    ? "사용자 답변 반영 후 조건 재정렬 중"
+    : waitingForAnswer
+      ? "사용자 판단 대기"
+      : getSceneStatus(scene);
+  const decision = waitingForAnswer
+    ? "판단 필요"
+    : hasAnswer
+      ? "판단 반영 완료"
+      : getDecisionHint(scene);
+  const next = hasAnswer ? getNextAfterAnswer(scene) : getNextWork(scene);
+
   return (
-    <div className="rounded-xl border border-amber-300/80 bg-amber-100 px-4 py-3 text-xs text-amber-950 shadow-[0_0_30px_rgba(251,191,36,0.24)]">
-      <div className="font-black">사용자 의도 확인 대기</div>
-      <p className="mt-1 leading-5">
-        하단 IP 작업 시작 입력창에 답변하면 현재 하위작업의 처리 방향에 반영됩니다.
-      </p>
-      <div className="mt-2 inline-flex rounded-full border border-amber-400/55 bg-white/55 px-2 py-1 text-[11px] font-semibold">
-        답변 대기 → 입력 반영 → 작업 계속 진행
-      </div>
+    <section className="grid gap-2 rounded-xl border border-cyan-200/20 bg-white/[0.07] p-3 text-xs md:grid-cols-4">
+      <StatusTile label="현재 작업" value={step.title} tone="cyan" />
+      <StatusTile label="현재 상태" value={state} tone={waitingForAnswer ? "amber" : hasAnswer ? "emerald" : "cyan"} />
+      <StatusTile label="판단 필요 여부" value={decision} tone={waitingForAnswer ? "amber" : "slate"} />
+      <StatusTile label="다음 작업" value={next} tone="emerald" />
+    </section>
+  );
+}
+
+function StatusTile({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone: "cyan" | "amber" | "emerald" | "slate";
+}) {
+  const toneClass = {
+    cyan: "border-cyan-200/20 bg-cyan-300/10 text-cyan-50",
+    amber: "border-amber-300/35 bg-amber-300/16 text-amber-50",
+    emerald: "border-emerald-300/30 bg-emerald-300/12 text-emerald-50",
+    slate: "border-slate-300/20 bg-slate-300/8 text-slate-100",
+  }[tone];
+
+  return (
+    <div className={`rounded-lg border px-3 py-2 ${toneClass}`}>
+      <div className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">{label}</div>
+      <div className="mt-1 font-black leading-5">{value}</div>
     </div>
   );
 }
 
+function WaitingForAnswerCard() {
+  return (
+    <div className="rounded-xl border border-amber-300/80 bg-amber-100 px-4 py-3 text-xs text-amber-950 shadow-[0_0_30px_rgba(251,191,36,0.24)]">
+      <div className="font-black">??? ?? ??</div>
+      <p className="mt-1 leading-5">
+        ?? IP ?? ?? ???? ???? ?? ????? ?? ???? ?????.
+      </p>
+      <div className="mt-2 inline-flex rounded-full border border-amber-400/55 bg-white/55 px-2 py-1 text-[11px] font-semibold">
+        ?? ?? ? ?? ?? ? ?? ?? ??
+      </div>
+    </div>
+  );
+}
 function AnswerReflectionCard({
   answer,
   scene,
+  step,
 }: {
   answer: string;
   scene: OpenKitchenScene;
+  step: OpenKitchenStep;
 }) {
-  const impacts: Record<OpenKitchenScene, string[]> = {
-    search: [
-      "국내 적용 가능성이 높은 문헌을 우선 정렬합니다.",
-      "청구항 충돌 위험이 큰 문헌은 후순위 처리합니다.",
-      "한국 규제·인프라 조건을 결과 정규화 기준에 반영합니다.",
-    ],
-    calculate: [
-      "사용자 의도를 점수 항목의 우선순위 보정 기준에 반영합니다.",
-      "국내 적용 공백 벡터와 청구항 비충돌 점수를 함께 재확인합니다.",
-      "최종 후보 랭킹 반영 전 근거원장 연결 상태를 재검증합니다.",
-    ],
-    draft: [
-      "독립항 범위와 종속항 보강 방향을 사용자 답변 기준으로 조정합니다.",
-      "등록가능성을 높이는 구성요소를 명세서 구조에 우선 배치합니다.",
-      "청구항 방향과 실시예 설명의 연결성을 다시 점검합니다.",
-    ],
-    package: [
-      "외부 공개 가능한 설명과 보호해야 할 기술 구성을 분리합니다.",
-      "비기밀 제안서의 표현 범위를 사용자 답변 기준으로 조정합니다.",
-      "기술거래 자료 배포 전 민감 정보 노출 여부를 재확인합니다.",
-    ],
-  };
+  const reflection = getReflectionDetails(scene, step);
 
   return (
     <div className="rounded-xl border border-emerald-300/80 bg-emerald-100 px-4 py-3 text-xs text-emerald-950 shadow-[0_0_30px_rgba(52,211,153,0.18)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="font-black">사용자 의도 반영</div>
+        <div className="font-black">??? ?? ?? ??</div>
         <span className="rounded-full border border-emerald-500/45 bg-white/60 px-2 py-1 text-[11px] font-semibold">
-          입력 반영 완료
+          ?? ?? ??
         </span>
       </div>
-      <p className="mt-2 rounded-lg border border-emerald-400/35 bg-white/70 px-3 py-2 leading-5">
-        {answer}
-      </p>
-      <ul className="mt-3 grid gap-1.5">
-        {impacts[scene].map((impact) => (
-          <li key={impact} className="flex gap-2 leading-5">
-            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
-            <span>{impact}</span>
-          </li>
+      <div className="mt-2 rounded-lg border border-emerald-400/35 bg-white/70 px-3 py-2">
+        <div className="font-bold">??? ??</div>
+        <p className="mt-1 leading-5">{answer}</p>
+      </div>
+      <ReflectionSection title="??? ??" items={reflection.conditions} />
+      <ReflectionSection title="?? ??" items={reflection.results} />
+      <div className="mt-3 rounded-lg border border-emerald-400/35 bg-emerald-50 px-3 py-2">
+        <div className="font-bold">?? ??</div>
+        <div className="mt-1 font-semibold">{reflection.next}</div>
+      </div>
+      <div className="mt-3 grid gap-1.5 rounded-lg border border-emerald-400/35 bg-white/65 px-3 py-2">
+        {["??? ?? ??", "?? ?? ???", "???? ?? ??", reflection.next].map((log, index) => (
+          <div key={log} className="flex items-center gap-2 leading-5">
+            <CheckCircle2 className={index < 3 ? "h-3.5 w-3.5 text-emerald-700" : "h-3.5 w-3.5 text-cyan-700"} />
+            <span>{log}</span>
+          </div>
         ))}
-      </ul>
-      <div className="mt-3 rounded-lg border border-emerald-400/35 bg-emerald-50 px-3 py-2 font-semibold">
-        입력 반영 완료 → 검색 조건 재정렬 → 다음 검증 단계 준비
       </div>
     </div>
   );
+}
+function ReflectionSection({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div className="mt-3 rounded-lg border border-emerald-400/35 bg-white/55 px-3 py-2">
+      <div className="font-bold">{title}</div>
+      <ul className="mt-2 grid gap-1.5">
+        {items.map((item) => (
+          <li key={item} className="flex gap-2 leading-5">
+            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function getReflectionDetails(scene: OpenKitchenScene, step: OpenKitchenStep) {
+  if (scene === "draft") {
+    return {
+      conditions: ["???? ?? ??", "????? ??? ????? ??", "?? ??? ??? ??? ?? ??"],
+      results: ["??? ?? ?? ??", "??? ?? ?? ??", "RQI ?? ??? ??"],
+      next: "RQI ??",
+    };
+  }
+
+  if (scene === "package") {
+    return {
+      conditions: ["??? ??? ???? ?? ??", "?? ??? ?? ??? ??", "?? ????? ?? ??? ???? ??"],
+      results: ["?? ?? ?? / ?? ?? ??? ??", "??? 1??? ??? ?? ??", "???? ??? ?? ??? ??"],
+      next: "??? ??? ??",
+    };
+  }
+
+  if (scene === "calculate") {
+    return {
+      conditions: ["?? ???? ?? ??", "?? ?? ?? ?? ??", "??? ?? ?? ?? ?? ???"],
+      results: ["?? ?? ??? ???", "?? ?? ?? ?? ??", "???? ?? ?? ??"],
+      next: "?? ??? ??",
+    };
+  }
+
+  return {
+    conditions: ["?? ?? ??? ??", "????? ??", "??? ?? ?? ?? ?? ???", "?? ??? ?? ??? ??"],
+    results: ["Google Patents ?? ? ?? ?? ??? ?? ?? ??", "KIPRIS ?? ?? ?? ??", "?? ?? ?? 7??? ??", "????? ??? ?? ?? ??"],
+    next: step.id === "search-intent-check" ? "?? ??? ?? ? ???? ??" : "?? ?? ??? ??",
+  };
+}
+
+function getSceneStatus(scene: OpenKitchenScene) {
+  return {
+    search: "??? ?? ? ?? ?? ?? ?",
+    calculate: "?? ??? ??? ?? ?",
+    draft: "??? ??? ??? ?? ?? ?",
+    package: "?? ??? ?? ?? ?? ?",
+  }[scene];
+}
+
+function getDecisionHint(scene: OpenKitchenScene) {
+  return {
+    search: "?? ?? ?? ??",
+    calculate: "?? ???? ?? ??",
+    draft: "???? ?? ??",
+    package: "?? ?? ?? ??",
+  }[scene];
+}
+
+function getNextWork(scene: OpenKitchenScene) {
+  return {
+    search: "?? ?? ?? ??",
+    calculate: "?? ?? ??",
+    draft: "RQI ??",
+    package: "??? ??? ??",
+  }[scene];
+}
+
+function getNextAfterAnswer(scene: OpenKitchenScene) {
+  return {
+    search: "?? ?? ??? ? ?? ??? ??",
+    calculate: "?? ??? ??",
+    draft: "??? ?? ? RQI ??",
+    package: "???? ??? ??",
+  }[scene];
 }
 
 function SearchScene() {

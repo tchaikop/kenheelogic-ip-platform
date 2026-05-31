@@ -108,6 +108,8 @@ interface ControlPanelProps {
   drawerOpen: boolean;
   autoCycle?: boolean;
   captureMode?: boolean;
+  autoOpenKitchenEnabled?: boolean;
+  forcedInternalStepId?: string | null;
   forcedOpenKitchenStepId?: string | null;
   activeQuestionPrompt?: ActiveQuestionPrompt | null;
   questionAnswers?: Record<string, string>;
@@ -132,6 +134,8 @@ export function ControlPanel({
   drawerOpen,
   autoCycle = false,
   captureMode = false,
+  autoOpenKitchenEnabled = false,
+  forcedInternalStepId = null,
   forcedOpenKitchenStepId = null,
   activeQuestionPrompt = null,
   questionAnswers = {},
@@ -170,7 +174,17 @@ export function ControlPanel({
   );
 
   useEffect(() => {
-    if (!drawerOpen || !autoCycle || !forcedOpenKitchenStepId) return;
+    if (!drawerOpen || !autoCycle || !forcedInternalStepId) return;
+    const forcedStep = catalogItem.internalSteps.find((step) => step.id === forcedInternalStepId);
+    if (!forcedStep) return;
+
+    setSelectedInternalStepId(forcedStep.id);
+    const forcedCursor = catalogItem.internalSteps.findIndex((step) => step.id === forcedStep.id);
+    if (forcedCursor >= 0) setTraceCursor(forcedCursor);
+  }, [autoCycle, catalogItem.internalSteps, drawerOpen, forcedInternalStepId]);
+
+  useEffect(() => {
+    if (!drawerOpen || !autoCycle || !autoOpenKitchenEnabled || !forcedOpenKitchenStepId) return;
     const forcedStep = catalogItem.internalSteps.find((step) => step.id === forcedOpenKitchenStepId);
     if (!forcedStep) return;
 
@@ -178,7 +192,7 @@ export function ControlPanel({
     setActiveOpenKitchenStepId(forcedStep.id);
     const forcedCursor = catalogItem.internalSteps.findIndex((step) => step.id === forcedStep.id);
     if (forcedCursor >= 0) setTraceCursor(forcedCursor);
-  }, [autoCycle, catalogItem.internalSteps, drawerOpen, forcedOpenKitchenStepId]);
+  }, [autoCycle, autoOpenKitchenEnabled, catalogItem.internalSteps, drawerOpen, forcedOpenKitchenStepId]);
 
   const requestQuestionForStep = (step: InternalProcessStep) => {
     if (!step.needsUserInput) return;
@@ -253,14 +267,18 @@ export function ControlPanel({
 
     setSelectedInternalStepId((selected) => (autoCycle ? currentStep.id : selected ?? currentStep.id));
 
-    if (autoCycle && !forcedOpenKitchenStepId) {
+    if (autoCycle && autoOpenKitchenEnabled && !forcedOpenKitchenStepId) {
       setActiveOpenKitchenStepId(currentStep.id);
+    }
+
+    if (autoCycle && !autoOpenKitchenEnabled && !forcedOpenKitchenStepId) {
+      setActiveOpenKitchenStepId(null);
     }
 
     if (autoCycle && currentStep.needsUserInput) {
       requestQuestionForStep(currentStep);
     }
-  }, [autoCycle, catalogItem.internalSteps, drawerOpen, forcedOpenKitchenStepId, questionAnswers, questionForThisTask, task.id, traceCursor]);
+  }, [autoCycle, autoOpenKitchenEnabled, catalogItem.internalSteps, drawerOpen, forcedOpenKitchenStepId, questionAnswers, questionForThisTask, task.id, traceCursor]);
 
   if (!drawerOpen) return null;
 
