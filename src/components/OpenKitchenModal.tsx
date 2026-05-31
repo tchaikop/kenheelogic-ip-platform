@@ -53,28 +53,28 @@ const sceneMeta: Record<
     label: "Search Workbench",
     title: "검색·자료 수집 작업실",
     Icon: Search,
-    accent: "from-cyan-500/20 to-blue-500/10",
+    accent: "from-fuchsia-500/30 via-cyan-400/20 to-blue-500/20",
     status: "문헌 수집",
   },
   calculate: {
     label: "Calculation Board",
     title: "계산·점수 산출 작업실",
     Icon: Calculator,
-    accent: "from-emerald-500/20 to-cyan-500/10",
+    accent: "from-emerald-400/30 via-cyan-400/20 to-lime-300/10",
     status: "점수 계산",
   },
   draft: {
     label: "Drafting Bench",
     title: "명세서·청구항 작성 작업실",
     Icon: ScrollText,
-    accent: "from-violet-500/20 to-cyan-500/10",
+    accent: "from-violet-500/35 via-fuchsia-400/20 to-cyan-400/10",
     status: "초안 구성",
   },
   package: {
     label: "Transaction Package",
     title: "기술거래·매각 자료 작업실",
     Icon: FileStack,
-    accent: "from-amber-500/20 to-cyan-500/10",
+    accent: "from-amber-400/35 via-orange-500/20 to-cyan-400/10",
     status: "거래자료 구성",
   },
 };
@@ -95,36 +95,44 @@ export function OpenKitchenModal({
 
   return (
     <div className="fixed inset-0 z-[70] pointer-events-none" data-interactive-zone="open-kitchen">
-      <div className="absolute inset-0 bg-slate-950/10" aria-hidden="true" />
+      <div
+        className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(217,70,239,0.22),rgba(15,23,42,0.18)_42%,rgba(2,6,23,0.48)_100%)]"
+        aria-hidden="true"
+      />
       <section
         data-open-kitchen-step-id={step.id}
         data-open-kitchen-scene={scene}
-        className="pointer-events-auto fixed bottom-5 left-1/2 max-h-[82vh] w-[min(1040px,calc(100vw-2rem))] -translate-x-1/2 overflow-y-auto rounded-2xl border border-cyan-200/70 bg-slate-950 text-cyan-50 shadow-[0_32px_120px_rgba(8,47,73,0.62),0_0_0_1px_rgba(8,145,178,0.28),0_0_70px_rgba(34,211,238,0.26)] md:bottom-auto md:left-auto md:right-[470px] md:top-[9vh] md:translate-x-0"
+        className="pointer-events-auto fixed bottom-5 left-1/2 max-h-[84vh] w-[min(1160px,calc(100vw-1.5rem))] -translate-x-1/2 overflow-y-auto rounded-[28px] border-2 border-fuchsia-300/80 bg-[#160022] text-cyan-50 shadow-[0_36px_160px_rgba(88,28,135,0.8),0_0_0_1px_rgba(34,211,238,0.35),0_0_100px_rgba(217,70,239,0.42)] md:bottom-auto md:left-auto md:right-[455px] md:top-[7vh] md:translate-x-0"
       >
-        <div className="sticky top-0 z-10 border-b border-cyan-100/15 bg-slate-950/96 backdrop-blur">
-          <div className={`rounded-t-2xl bg-gradient-to-r ${meta.accent} px-5 py-4`}>
+        <div className="sticky top-0 z-10 border-b border-fuchsia-200/25 bg-[#160022]/96 backdrop-blur">
+          <div className={`rounded-t-[26px] bg-gradient-to-r ${meta.accent} px-5 py-4`}>
             <div className="flex items-start justify-between gap-4">
               <div className="flex min-w-0 items-start gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-cyan-200/35 bg-cyan-100 text-cyan-950 shadow-[0_0_24px_rgba(34,211,238,0.25)]">
-                  <Icon className="h-5 w-5" />
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-cyan-100/50 bg-cyan-100 text-[#160022] shadow-[0_0_34px_rgba(34,211,238,0.45)]">
+                  <Icon className="h-6 w-6" />
+                  <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-fuchsia-300 shadow-[0_0_18px_rgba(217,70,239,0.9)]" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full border border-cyan-100/25 bg-white/10 px-2 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-cyan-100/80">
-                      {meta.label}
+                    <span className="rounded-full border border-fuchsia-200/40 bg-fuchsia-200/14 px-2 py-1 text-[11px] font-black uppercase tracking-[0.2em] text-fuchsia-50">
+                      OPEN KITCHEN ENGINE ROOM
                     </span>
-                    <span className="rounded-full border border-emerald-300/30 bg-emerald-300/10 px-2 py-1 text-[11px] font-bold text-emerald-100">
+                    <span className="rounded-full border border-emerald-300/40 bg-emerald-300/12 px-2 py-1 text-[11px] font-bold text-emerald-100">
                       {hasAnswer ? "사용자 답변 반영 중" : waitingForAnswer ? "사용자 판단 대기" : meta.status}
                     </span>
                   </div>
-                  <h2 className="mt-2 text-xl font-black text-white">{getOpenKitchenTitle(step, scene)}</h2>
-                  <p className="mt-1 text-sm leading-6 text-cyan-50/72">{step.purpose}</p>
+                  <h2 className="mt-2 text-2xl font-black text-white drop-shadow-[0_0_18px_rgba(34,211,238,0.38)]">
+                    {getOpenKitchenTitle(step, scene)}
+                  </h2>
+                  <p className="mt-1 text-sm leading-6 text-fuchsia-50/76">
+                    지금 열린 창은 소작업 내부를 보여주는 엔진실입니다. 검색, 정리, 연산, 자기점검, 사용자 판단 반영 과정을 한 화면에서 보여줍니다.
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="shrink-0 rounded-md border border-cyan-100/30 bg-white/10 px-2 py-1.5 text-xs font-semibold text-cyan-50 transition hover:bg-white/18"
+                className="shrink-0 rounded-xl border border-fuchsia-100/40 bg-white/10 px-3 py-2 text-xs font-semibold text-fuchsia-50 transition hover:bg-white/18"
                 aria-label="Close Open Kitchen workspace"
               >
                 <X className="h-4 w-4" />
@@ -133,13 +141,14 @@ export function OpenKitchenModal({
           </div>
         </div>
 
-        <div className="grid gap-3 p-5">
+        <div className="grid gap-4 p-5">
+          <RobotSpeechPanel scene={scene} step={step} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} answer={answer} />
           <CurrentWorkSummary step={step} scene={scene} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
 
-          <div className="grid gap-3 lg:grid-cols-[210px_minmax(0,1fr)_250px]">
+          <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)_260px]">
             <AgentActivityRail scene={scene} waitingForAnswer={waitingForAnswer} hasAnswer={hasAnswer} />
 
-            <div className="min-w-0 rounded-xl border border-cyan-100/15 bg-slate-900/72 p-3 shadow-[inset_0_0_30px_rgba(34,211,238,0.06)]">
+            <div className="min-w-0 rounded-2xl border border-fuchsia-200/25 bg-slate-950/72 p-3 shadow-[inset_0_0_42px_rgba(217,70,239,0.12)]">
               {scene === "search" && <SearchScene hasAnswer={hasAnswer} />}
               {scene === "calculate" && <CalculateScene hasAnswer={hasAnswer} />}
               {scene === "draft" && <DraftScene hasAnswer={hasAnswer} />}
@@ -155,6 +164,47 @@ export function OpenKitchenModal({
         </div>
       </section>
     </div>
+  );
+}
+
+function RobotSpeechPanel({
+  scene,
+  step,
+  waitingForAnswer,
+  hasAnswer,
+  answer,
+}: {
+  scene: OpenKitchenScene;
+  step: OpenKitchenStep;
+  waitingForAnswer: boolean;
+  hasAnswer: boolean;
+  answer?: string;
+}) {
+  const speech = getRobotSpeech(scene, step.id, waitingForAnswer, hasAnswer, answer);
+
+  return (
+    <section className="relative overflow-hidden rounded-[24px] border border-fuchsia-200/45 bg-gradient-to-r from-white via-fuchsia-50 to-cyan-50 p-4 text-slate-950 shadow-[0_0_42px_rgba(217,70,239,0.32)]">
+      <div className="absolute right-6 top-4 h-24 w-24 rounded-full bg-cyan-200/50 blur-2xl" aria-hidden="true" />
+      <div className="relative flex gap-4">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] border-2 border-fuchsia-300 bg-slate-950 text-cyan-100 shadow-[0_0_28px_rgba(34,211,238,0.46)]">
+          <Bot className="h-8 w-8" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-slate-950 px-3 py-1 text-[11px] font-black tracking-[0.18em] text-cyan-100">
+              AI CO-PILOT SPEAKS
+            </span>
+            <span className="rounded-full border border-fuchsia-300 bg-fuchsia-100 px-2 py-1 text-[11px] font-bold text-fuchsia-900">
+              {waitingForAnswer ? "질문 중" : hasAnswer ? "답변 반영" : "작업 설명"}
+            </span>
+          </div>
+          <div className="mt-3 rounded-2xl border border-slate-200 bg-white/86 px-4 py-3 shadow-sm">
+            <div className="text-sm font-black text-slate-950">{speech.title}</div>
+            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{speech.body}</p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -182,7 +232,7 @@ function CurrentWorkSummary({
   const next = hasAnswer ? getNextAfterAnswer(scene, step.id) : getNextWork(scene);
 
   return (
-    <section className="grid gap-2 rounded-xl border border-cyan-200/20 bg-white/[0.07] p-3 text-xs md:grid-cols-4">
+    <section className="grid gap-2 rounded-2xl border border-cyan-200/20 bg-white/[0.07] p-3 text-xs md:grid-cols-4">
       <StatusTile label="현재 작업" value={step.title} tone="cyan" />
       <StatusTile label="현재 상태" value={state} tone={waitingForAnswer ? "amber" : hasAnswer ? "emerald" : "cyan"} />
       <StatusTile label="판단 필요" value={decision} tone={waitingForAnswer ? "amber" : "slate"} />
@@ -208,7 +258,7 @@ function StatusTile({
   }[tone];
 
   return (
-    <div className={`rounded-lg border px-3 py-2 ${toneClass}`}>
+    <div className={`rounded-xl border px-3 py-2 ${toneClass}`}>
       <div className="text-[10px] font-bold uppercase tracking-[0.14em] opacity-70">{label}</div>
       <div className="mt-1 font-black leading-5">{value}</div>
     </div>
@@ -227,8 +277,8 @@ function AgentActivityRail({
   const logs = getActivityLogs(scene, waitingForAnswer, hasAnswer);
 
   return (
-    <aside className="rounded-xl border border-cyan-100/15 bg-black/28 p-3 text-xs">
-      <div className="mb-3 flex items-center gap-2 font-black text-cyan-100">
+    <aside className="rounded-2xl border border-fuchsia-100/20 bg-black/34 p-3 text-xs">
+      <div className="mb-3 flex items-center gap-2 font-black text-fuchsia-100">
         <ListChecks className="h-4 w-4" />
         작업 로그
       </div>
@@ -239,11 +289,11 @@ function AgentActivityRail({
             <div
               key={`${log.label}-${index}`}
               className={[
-                "rounded-lg border px-2 py-2",
+                "rounded-xl border px-2 py-2",
                 log.status === "done"
                   ? "border-emerald-300/25 bg-emerald-300/10 text-emerald-50"
                   : current
-                    ? "border-amber-300/40 bg-amber-300/14 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.16)]"
+                    ? "border-amber-300/45 bg-amber-300/14 text-amber-50 shadow-[0_0_18px_rgba(251,191,36,0.18)]"
                     : "border-slate-500/20 bg-white/[0.04] text-slate-300",
               ].join(" ")}
             >
@@ -261,7 +311,7 @@ function AgentActivityRail({
 
 function WaitingForAnswerCard() {
   return (
-    <div className="rounded-xl border border-amber-300/80 bg-amber-100 px-4 py-3 text-xs text-amber-950 shadow-[0_0_30px_rgba(251,191,36,0.24)]">
+    <div className="rounded-2xl border border-amber-300/80 bg-amber-100 px-4 py-3 text-xs text-amber-950 shadow-[0_0_30px_rgba(251,191,36,0.24)]">
       <div className="flex items-center gap-2 font-black">
         <Bot className="h-4 w-4" />
         사용자 판단 대기
@@ -288,24 +338,24 @@ function AnswerReflectionCard({
   const reflection = getReflectionDetails(scene, step.id);
 
   return (
-    <div className="rounded-xl border border-emerald-300/80 bg-emerald-100 px-4 py-3 text-xs text-emerald-950 shadow-[0_0_30px_rgba(52,211,153,0.18)]">
+    <div className="rounded-2xl border border-emerald-300/80 bg-emerald-100 px-4 py-3 text-xs text-emerald-950 shadow-[0_0_30px_rgba(52,211,153,0.18)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="font-black">사용자 의도 반영 완료</div>
         <span className="rounded-full border border-emerald-500/45 bg-white/60 px-2 py-1 text-[11px] font-semibold">
           작업 조건 갱신
         </span>
       </div>
-      <div className="mt-2 rounded-lg border border-emerald-400/35 bg-white/70 px-3 py-2">
+      <div className="mt-2 rounded-xl border border-emerald-400/35 bg-white/70 px-3 py-2">
         <div className="font-bold">사용자 답변</div>
         <p className="mt-1 leading-5">{answer}</p>
       </div>
       <ReflectionSection title="반영된 조건" items={reflection.conditions} />
       <ReflectionSection title="바뀐 결과" items={reflection.results} />
-      <div className="mt-3 rounded-lg border border-emerald-400/35 bg-emerald-50 px-3 py-2">
+      <div className="mt-3 rounded-xl border border-emerald-400/35 bg-emerald-50 px-3 py-2">
         <div className="font-bold">다음 작업</div>
         <div className="mt-1 font-semibold">{reflection.next}</div>
       </div>
-      <div className="mt-3 grid gap-1.5 rounded-lg border border-emerald-400/35 bg-white/65 px-3 py-2">
+      <div className="mt-3 grid gap-1.5 rounded-xl border border-emerald-400/35 bg-white/65 px-3 py-2">
         {reflection.logs.map((log, index) => (
           <div key={log} className="flex items-center gap-2 leading-5">
             <CheckCircle2 className={index < reflection.logs.length - 1 ? "h-3.5 w-3.5 text-emerald-700" : "h-3.5 w-3.5 text-cyan-700"} />
@@ -319,7 +369,7 @@ function AnswerReflectionCard({
 
 function ReflectionSection({ title, items }: { title: string; items: string[] }) {
   return (
-    <div className="mt-3 rounded-lg border border-emerald-400/35 bg-white/55 px-3 py-2">
+    <div className="mt-3 rounded-xl border border-emerald-400/35 bg-white/55 px-3 py-2">
       <div className="font-bold">{title}</div>
       <ul className="mt-2 grid gap-1.5">
         {items.map((item) => (
@@ -345,7 +395,7 @@ function SearchScene({ hasAnswer }: { hasAnswer: boolean }) {
           ["Espacenet", "패밀리 확인", "11"],
           ["J-PlatPat", "대기", "-"],
         ].map(([source, status, count]) => (
-          <div key={source} className="rounded-lg border border-cyan-200/16 bg-white/[0.06] p-2">
+          <div key={source} className="rounded-xl border border-cyan-200/16 bg-white/[0.06] p-2">
             <div className="text-xs font-bold text-white">{source}</div>
             <div className="mt-1 text-[11px] text-cyan-100/65">{status}</div>
             <div className="mt-2 text-lg font-black text-cyan-100">{count}</div>
@@ -376,7 +426,7 @@ function SearchScene({ hasAnswer }: { hasAnswer: boolean }) {
 
 function BrowserSurface({ hasAnswer }: { hasAnswer: boolean }) {
   return (
-    <div className="rounded-xl border border-cyan-200/18 bg-slate-950 p-3">
+    <div className="rounded-2xl border border-cyan-200/18 bg-slate-950 p-3">
       <div className="mb-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
         {["KIPRIS", "Google Patents", "USPTO", "Espacenet", "J-PlatPat"].map((tab, index) => (
           <span
@@ -392,7 +442,7 @@ function BrowserSurface({ hasAnswer }: { hasAnswer: boolean }) {
           </span>
         ))}
       </div>
-      <div className="rounded-lg border border-cyan-100/20 bg-cyan-50 px-3 py-2 font-mono text-xs leading-5 text-slate-950">
+      <div className="rounded-xl border border-cyan-100/20 bg-cyan-50 px-3 py-2 font-mono text-xs leading-5 text-slate-950">
         {hasAnswer
           ? '("도심항공교통" OR "UAM") AND ("착륙 순서" OR "슬롯 배정") -game -toy'
           : '("urban air mobility" OR "UAM" OR "vertiport") AND ("landing sequence" OR "slot allocation")'}
@@ -408,9 +458,9 @@ function BrowserSurface({ hasAnswer }: { hasAnswer: boolean }) {
 function CalculateScene({ hasAnswer }: { hasAnswer: boolean }) {
   return (
     <div className="grid gap-3">
-      <div className="rounded-xl border border-emerald-200/20 bg-slate-950 p-3">
+      <div className="rounded-2xl border border-emerald-200/20 bg-slate-950 p-3">
         <div className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-200/80">Scoring Formula</div>
-        <pre className="mt-2 whitespace-pre-wrap rounded-lg bg-black/45 p-3 font-mono text-xs leading-5 text-emerald-100">
+        <pre className="mt-2 whitespace-pre-wrap rounded-xl bg-black/45 p-3 font-mono text-xs leading-5 text-emerald-100">
 {`priorityScore =
 policySignalScore * 0.25
 + procurementSignalScore * 0.20
@@ -502,8 +552,8 @@ function EvidenceOutputPanel({
   waitingForAnswer: boolean;
 }) {
   return (
-    <aside className="rounded-xl border border-cyan-100/15 bg-black/28 p-3 text-xs">
-      <div className="mb-3 flex items-center gap-2 font-black text-cyan-100">
+    <aside className="rounded-2xl border border-fuchsia-100/20 bg-black/34 p-3 text-xs">
+      <div className="mb-3 flex items-center gap-2 font-black text-fuchsia-100">
         <Database className="h-4 w-4" />
         근거·산출 패널
       </div>
@@ -533,7 +583,7 @@ function InteractionStrip({
       : "작업 로그와 근거 패널을 확인한 뒤 필요한 지점에서 AI가 질문합니다.";
 
   return (
-    <div className="rounded-xl border border-cyan-100/15 bg-cyan-300/8 px-4 py-3 text-xs text-cyan-50">
+    <div className="rounded-2xl border border-fuchsia-100/20 bg-fuchsia-300/10 px-4 py-3 text-xs text-fuchsia-50">
       <div className="flex flex-wrap items-center gap-2 font-semibold">
         <Bot className="h-4 w-4" />
         <span>협업 흐름</span>
@@ -546,14 +596,14 @@ function InteractionStrip({
         <ArrowRight className="h-3.5 w-3.5" />
         <span>다음 작업</span>
       </div>
-      <p className="mt-2 leading-5 text-cyan-50/75">{message}</p>
+      <p className="mt-2 leading-5 text-fuchsia-50/75">{message}</p>
     </div>
   );
 }
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-cyan-100/15 bg-white/[0.05] px-3 py-2 text-xs">
+    <div className="rounded-xl border border-cyan-100/15 bg-white/[0.05] px-3 py-2 text-xs">
       <div className="font-bold text-cyan-100/70">{label}</div>
       <div className="mt-1 leading-5 text-cyan-50/90">{value}</div>
     </div>
@@ -562,16 +612,16 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function MiniInfo({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-cyan-100/12 bg-white/[0.05] px-2 py-2">
-      <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-100/55">{label}</div>
-      <div className="mt-1 text-xs font-semibold leading-5 text-cyan-50">{value}</div>
+    <div className="rounded-xl border border-fuchsia-100/14 bg-white/[0.05] px-2 py-2">
+      <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-fuchsia-100/55">{label}</div>
+      <div className="mt-1 text-xs font-semibold leading-5 text-fuchsia-50">{value}</div>
     </div>
   );
 }
 
 function InfoList({ label, values }: { label: string; values: string[] }) {
   return (
-    <div className="rounded-lg border border-cyan-100/15 bg-white/[0.05] px-3 py-2 text-xs">
+    <div className="rounded-xl border border-cyan-100/15 bg-white/[0.05] px-3 py-2 text-xs">
       <div className="font-bold text-cyan-100/70">{label}</div>
       <ul className="mt-2 grid gap-1.5">
         {values.map((value) => (
@@ -587,7 +637,7 @@ function InfoList({ label, values }: { label: string; values: string[] }) {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-emerald-200/16 bg-white/[0.06] p-2 text-xs">
+    <div className="rounded-xl border border-emerald-200/16 bg-white/[0.06] p-2 text-xs">
       <div className="text-[11px] font-bold text-emerald-100/72">{label}</div>
       <div className="mt-2 text-xl font-black text-emerald-100">{value}</div>
     </div>
@@ -596,7 +646,7 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 function OpenKitchenTable({ title, columns, rows }: OutputTable) {
   return (
-    <div className="overflow-hidden rounded-xl border border-cyan-200/16 bg-white/[0.05] text-xs">
+    <div className="overflow-hidden rounded-2xl border border-cyan-200/16 bg-white/[0.05] text-xs">
       <div className="border-b border-cyan-200/12 px-3 py-2 font-black text-white">{title}</div>
       <div className="overflow-x-auto">
         <table className="min-w-full border-collapse">
@@ -624,6 +674,43 @@ function OpenKitchenTable({ title, columns, rows }: OutputTable) {
       </div>
     </div>
   );
+}
+
+function getRobotSpeech(
+  scene: OpenKitchenScene,
+  stepId: string,
+  waitingForAnswer: boolean,
+  hasAnswer: boolean,
+  answer?: string,
+) {
+  if (waitingForAnswer) {
+    return {
+      title: "사용자 판단이 필요한 지점입니다.",
+      body:
+        scene === "search"
+          ? "후보를 넓게 잡으면 탐색 범위는 커지지만 등록가능성 판단이 흐려질 수 있습니다.\n국내 적용 가능성과 등록가능성을 우선해 검색 범위를 좁힐까요?"
+          : scene === "draft"
+            ? "독립항을 넓게 잡으면 권리범위는 커지지만 거절 위험이 함께 올라갈 수 있습니다.\n권리범위와 등록가능성 중 어느 쪽을 우선할지 알려주세요."
+            : scene === "package"
+              ? "외부 제안서에는 너무 많은 기술 구성을 공개하면 권리화 전 노출 위험이 생깁니다.\n비기밀 효과 중심으로 공개할지, 적용시장까지 강조할지 정해주세요."
+              : "후보 우선순위 기준을 조정할 수 있습니다.\n어떤 점수 항목을 더 강하게 반영할지 알려주세요.",
+    };
+  }
+
+  if (hasAnswer) {
+    return {
+      title: "사용자 답변을 작업 조건으로 반영했습니다.",
+      body: `답변: ${answer}\n이제 이 기준을 적용해 표, 로그, 근거원장, 다음 산출물의 우선순위를 갱신합니다.`,
+    };
+  }
+
+  return {
+    title: "AI가 소작업 내부를 열어 처리 중입니다.",
+    body:
+      stepId === "google-patents"
+        ? "Google Patents와 KIPRIS 후보를 비교하면서 문헌 후보 표를 만들고 있습니다.\n중간 판단이 필요한 지점이 나오면 사용자에게 질문하겠습니다."
+        : `현재 ${sceneMeta[scene].title}에서 자료를 정리하고 있습니다.\n검색, 계산, 초안, 거래자료 구성 과정이 블랙박스가 되지 않도록 작업 흔적을 표시합니다.`,
+  };
 }
 
 function getActivityLogs(scene: OpenKitchenScene, waitingForAnswer: boolean, hasAnswer: boolean) {
