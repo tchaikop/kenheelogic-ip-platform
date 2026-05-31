@@ -35,6 +35,13 @@ interface ChatRouterProps {
   walkthroughInputText?: string;
 }
 
+type FloatingResponseKind = "general" | "decisionPrompt" | "decisionApplied";
+
+type FloatingResponseState = {
+  response: AssistantResponse;
+  kind: FloatingResponseKind;
+};
+
 const quickModes = ["AI 추천 바람", "개인 아이디어 있음", "출원 명세서 업로드"];
 
 export function ChatRouter({
@@ -52,7 +59,7 @@ export function ChatRouter({
   walkthroughInputText,
 }: ChatRouterProps) {
   const [input, setInput] = useState("");
-  const [floatingResponse, setFloatingResponse] = useState<AssistantResponse | null>(null);
+  const [floatingResponse, setFloatingResponse] = useState<FloatingResponseState | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const docxArtifacts = useMemo(
     () => artifacts.filter((artifact) => artifact.format === "DOCX"),
@@ -76,9 +83,12 @@ export function ChatRouter({
     if (waitingForWorkAnswer && onQuestionAnswer) {
       onQuestionAnswer(trimmed);
       setFloatingResponse({
-        question: activeQuestionPrompt?.question ?? "현재 작업 판단 기준 확인",
-        answer: `사용자 답변: ${trimmed}\n\n이 기준을 현재 소작업의 처리 조건으로 반영합니다. 검색식, 후보 표, 근거원장, 다음 산출물의 우선순위를 이 답변 기준으로 다시 정렬하겠습니다.`,
-        relatedTaskId: activeQuestionPrompt?.taskId,
+        kind: "decisionApplied",
+        response: {
+          question: activeQuestionPrompt?.question ?? "현재 작업 판단 기준 확인",
+          answer: buildAppliedDecisionMessage(trimmed),
+          relatedTaskId: activeQuestionPrompt?.taskId,
+        },
       });
       setInput("");
       window.requestAnimationFrame(resizeInput);
@@ -86,7 +96,7 @@ export function ChatRouter({
     }
 
     const response = buildAssistantResponse(trimmed, project, candidates, docxArtifacts);
-    setFloatingResponse(response);
+    setFloatingResponse({ response, kind: "general" });
     onAssistantQuestion(response);
     setInput("");
     window.requestAnimationFrame(resizeInput);
@@ -101,22 +111,31 @@ export function ChatRouter({
   }, [waitingForWorkAnswer, walkthroughMode, activeQuestionPrompt?.internalStepId]);
 
   useEffect(() => {
-    if (!activeQuestionPrompt) return;
+    if (!activeQuestionPrompt) {
+      setFloatingResponse((current) => current && current.kind !== "general" ? null : current);
+      return;
+    }
 
     if (activeQuestionPrompt.status === "waiting") {
       setFloatingResponse({
-        question: activeQuestionPrompt.question,
-        answer: `현재 소작업: ${activeQuestionPrompt.taskTitle}\n세부 작업: ${activeQuestionPrompt.internalStepTitle}\n\n이 지점은 AI가 임의로 결론을 내리면 안 되는 판단 구간입니다. 하단 입력창에 답변하면 그 기준으로 검색 결과, 표, 근거원장, 다음 산출물을 다시 정렬합니다.`,
-        relatedTaskId: activeQuestionPrompt.taskId,
+        kind: "decisionPrompt",
+        response: {
+          question: activeQuestionPrompt.question,
+          answer: `현재 소작업: ${activeQuestionPrompt.taskTitle}\n세부 작업: ${activeQuestionPrompt.internalStepTitle}\n\n지금은 AI가 임의로 결론을 내리면 안 되는 판단 구간입니다.\nGoogle Patents 후보 42건과 KIPRIS 국내 문헌 18건을 비교하는 중이며, 검색 범위를 넓히면 후보는 늘어나지만 등록가능성 판단은 흐려질 수 있습니다.\n하단 입력창에 답하면 그 기준으로 검색식, 후보 표, 근거원장, 다음 산출물을 다시 정렬합니다.`,
+          relatedTaskId: activeQuestionPrompt.taskId,
+        },
       });
       return;
     }
 
     if (activeQuestionPrompt.status === "answered" && activeQuestionPrompt.answer) {
       setFloatingResponse({
-        question: activeQuestionPrompt.question,
-        answer: `사용자 답변을 반영했습니다.\n\n답변: ${activeQuestionPrompt.answer}\n\n이제 이 기준으로 현재 소작업의 결과를 보정하고 다음 소작업으로 넘깁니다.`,
-        relatedTaskId: activeQuestionPrompt.taskId,
+        kind: "decisionApplied",
+        response: {
+          question: activeQuestionPrompt.question,
+          answer: buildAppliedDecisionMessage(activeQuestionPrompt.answer),
+          relatedTaskId: activeQuestionPrompt.taskId,
+        },
       });
     }
   }, [
@@ -125,6 +144,12 @@ export function ChatRouter({
     activeQuestionPrompt?.status,
     activeQuestionPrompt?.answer,
   ]);
+
+  useEffect(() => {
+    if (floatingResponse?.kind !== "decisionApplied") return;
+    const timer = window.setTimeout(() => setFloatingResponse(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [floatingResponse?.kind, floatingResponse?.response.answer]);
 
   const displayedValue =
     input ||
@@ -225,8 +250,8 @@ export function ChatRouter({
 
       {floatingResponse && (
         <FloatingAIAnswer
-          response={floatingResponse}
-          isDecisionPrompt={waitingForWorkAnswer}
+          response={floatingResponse.response}
+          kind={floatingResponse.kind}
           onClose={() => setFloatingResponse(null)}
         />
       )}
@@ -236,13 +261,16 @@ export function ChatRouter({
 
 function FloatingAIAnswer({
   response,
-  isDecisionPrompt,
+  kind,
   onClose,
 }: {
   response: AssistantResponse;
-  isDecisionPrompt?: boolean;
+  kind: FloatingResponseKind;
   onClose: () => void;
 }) {
+  const isDecisionPrompt = kind === "decisionPrompt";
+  const isDecisionApplied = kind === "decisionApplied";
+
   return (
     <div data-interactive-zone="ai-answer-bubble" className="fixed bottom-6 left-6 z-[180] w-[min(560px,calc(100vw-2rem))]">
       <div className="rounded-[30px] border-2 border-fuchsia-300 bg-gradient-to-br from-white via-fuchsia-50 to-cyan-50 p-4 text-slate-950 shadow-[0_28px_90px_rgba(88,28,135,0.65),0_0_58px_rgba(34,211,238,0.36)]">
@@ -255,10 +283,10 @@ function FloatingAIAnswer({
             <div className="flex items-center justify-between gap-3">
               <div>
                 <div className="text-[11px] font-black uppercase tracking-[0.18em] text-fuchsia-800">
-                  {isDecisionPrompt ? "AI DECISION REQUEST" : "AI RESPONSE"}
+                  {isDecisionPrompt ? "AI DECISION REQUEST" : isDecisionApplied ? "AI DECISION APPLIED" : "AI RESPONSE"}
                 </div>
                 <div className="mt-1 text-sm font-black text-slate-950">
-                  {isDecisionPrompt ? "사용자 판단이 필요한 지점" : "질문에 대한 플랫폼 응답"}
+                  {isDecisionPrompt ? "사용자 판단이 필요한 지점" : isDecisionApplied ? "답변 반영 후 작업 재정렬" : "질문에 대한 플랫폼 응답"}
                 </div>
               </div>
               <button type="button" onClick={onClose} className="rounded-full border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100" aria-label="Close AI response">
@@ -273,11 +301,20 @@ function FloatingAIAnswer({
               <div className="text-xs font-bold text-cyan-800">AI 설명</div>
               <p className="mt-1 max-h-44 overflow-y-auto whitespace-pre-line text-sm leading-6 text-slate-800">{response.answer}</p>
             </div>
+            {isDecisionApplied && (
+              <div className="mt-2 text-[11px] font-semibold text-fuchsia-700">
+                잠시 후 이 협의창은 닫히고 현재 소작업은 다음 내부 단계로 이동합니다.
+              </div>
+            )}
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+function buildAppliedDecisionMessage(answer: string) {
+  return `사용자 답변을 반영했습니다.\n\n답변: ${answer}\n\n검색 범위를 국내 적용 가능성과 등록가능성 중심으로 재정렬합니다.\nKIPRIS 국내 문헌 18건을 우선 검토 대상으로 올리고, Google Patents 후보 42건은 보조 근거군으로 분류합니다.\n대표 후보는 42건 전체 표시가 아니라 관련도·청구항 충돌 위험·한국 적용 공백을 기준으로 압축합니다.\n\n이제 후보 표와 근거원장을 갱신한 뒤 현재 작업창을 닫고 다음 내부 소작업으로 넘깁니다.`;
 }
 
 export function buildAssistantResponse(
