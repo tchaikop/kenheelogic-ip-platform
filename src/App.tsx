@@ -165,13 +165,6 @@ function App() {
     });
   }, []);
 
-  const resetGuideState = useCallback(() => {
-    setDemoStepIndex(0);
-    setActiveQuestionPrompt(null);
-    setQuestionAnswers({});
-    setAppState(buildDemoState(aiRecommendationDemoSteps[0], []));
-  }, []);
-
   const enterManualReadyMode = useCallback(() => {
     let enteredFromGuide = false;
     setAppState((current) => {
@@ -194,12 +187,6 @@ function App() {
     setActiveQuestionPrompt(null);
     setQuestionAnswers({});
   }, []);
-
-  const restartGuide = useCallback(() => {
-    suppressNextManualActionRef.current = true;
-    resetGuideState();
-    window.setTimeout(() => { suppressNextManualActionRef.current = false; }, 180);
-  }, [resetGuideState]);
 
   const handleBackgroundClick = useCallback(
     (event: MouseEvent<HTMLElement>) => {
