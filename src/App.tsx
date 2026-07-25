@@ -184,7 +184,6 @@ function App() {
       setActiveQuestionPrompt(null);
       setQuestionAnswers({});
       suppressNextManualActionRef.current = true;
-      window.setTimeout(() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
       window.setTimeout(() => { suppressNextManualActionRef.current = false; }, 160);
     }
   }, []);
@@ -194,13 +193,11 @@ function App() {
     setDemoStepIndex(0);
     setActiveQuestionPrompt(null);
     setQuestionAnswers({});
-    window.setTimeout(() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
   }, []);
 
   const restartGuide = useCallback(() => {
     suppressNextManualActionRef.current = true;
     resetGuideState();
-    window.setTimeout(() => heroRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
     window.setTimeout(() => { suppressNextManualActionRef.current = false; }, 180);
   }, [resetGuideState]);
 
@@ -266,22 +263,6 @@ function App() {
     }, step.duration);
     return () => window.clearTimeout(timer);
   }, [appState.mode, demoStepIndex]);
-
-  useEffect(() => {
-    if (appState.mode !== "guide") return;
-    const target = appState.viewMode === "heroIntro" ? heroRef.current : appState.viewMode === "chatInput" ? chatRef.current : stageRef.current;
-    const timer = window.setTimeout(() => target?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
-    return () => window.clearTimeout(timer);
-  }, [appState.activeDrawerType, appState.activeStageId, appState.activeTaskId, appState.viewMode, appState.mode]);
-
-  useEffect(() => {
-    if (appState.mode !== "guide") return;
-    if (appState.viewMode !== "stageFocus") return;
-    const timers = [360, 1200, 2200].map((delay) => window.setTimeout(() => {
-      document.querySelector(`[data-task-button-id="${appState.activeTaskId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-    }, delay));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [appState.activeTaskId, appState.mode, appState.viewMode]);
 
   useEffect(() => {
     if (appState.mode !== "guide") return;
@@ -432,26 +413,44 @@ function App() {
     appState.mode === "guide" &&
     (currentDemoStep.type === "openKitchen" || currentDemoStep.type === "aiQuestion" || currentDemoStep.type === "chatAnswer");
 
+  const returnToKenheelogic = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    window.location.assign("https://kenheelogic.com");
+  };
+
   return (
     <main onClick={handleBackgroundClick} className={["mx-auto flex min-h-screen w-full max-w-[1720px] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8", shortsCaptureMode ? "max-[640px]:gap-2 max-[640px]:px-3 max-[640px]:py-2" : ""].join(" ")}>
+      <div className="flex justify-start" data-interactive-zone="back-navigation">
+        <button type="button" onClick={returnToKenheelogic} className="group inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-[0_10px_28px_rgba(15,118,110,0.10)] transition hover:-translate-y-0.5 hover:border-teal-400 hover:text-teal-800">
+          <span aria-hidden="true" className="text-base transition group-hover:-translate-x-0.5">←</span>
+          이전으로 돌아가기
+        </button>
+      </div>
       <div ref={heroRef}><Header captureMode={shortsCaptureMode} /></div>
       <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
-      <div className="flex justify-end" data-interactive-zone="guide-control">
-        <button type="button" onClick={restartGuide} className="rounded-md border border-cyan-200/35 bg-cyan-300/12 px-3 py-1.5 text-xs font-semibold text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,0.14)] transition hover:border-cyan-100/70 hover:bg-cyan-200/20">자동 가이드 켜기</button>
-      </div>
-
       <section className="flex flex-1 flex-col gap-4">
-        <StageBoard
-          ref={stageRef}
-          stages={workflowStages}
-          selectedStageId={appState.focusedStageId}
-          selectedTaskId={workViewActive ? appState.activeTaskId : ""}
-          activeTaskIds={workViewActive ? activeTaskIds : []}
-          taskStatusMap={appState.taskStatusMap}
-          captureMode={shortsCaptureMode}
-          onSelectStage={handleSelectStage}
-          onSelectTask={handleSelectTask}
-        />
+        <div className="relative" data-demo-stage-shell data-guide-running={walkthroughMode ? "true" : "false"}>
+          <div className="absolute right-4 top-4 z-30 flex items-center gap-2 rounded-xl border border-teal-200 bg-white/94 px-3 py-2 text-[11px] font-semibold text-slate-700 shadow-[0_14px_32px_rgba(15,118,110,0.16)] backdrop-blur-md" data-demo-status>
+            <span className="h-2 w-2 rounded-full bg-teal-500" data-demo-status-dot />
+            <span>{walkthroughMode ? "자동 시연 중" : "프리미엄 작업 영역"}</span>
+            <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
+            <span className="text-teal-700">프리미엄 회원 전용</span>
+          </div>
+          <StageBoard
+            ref={stageRef}
+            stages={workflowStages}
+            selectedStageId={appState.focusedStageId}
+            selectedTaskId={workViewActive ? appState.activeTaskId : ""}
+            activeTaskIds={workViewActive ? activeTaskIds : []}
+            taskStatusMap={appState.taskStatusMap}
+            captureMode={shortsCaptureMode}
+            onSelectStage={handleSelectStage}
+            onSelectTask={handleSelectTask}
+          />
+        </div>
         <div ref={chatRef} className={["mx-auto w-full max-w-5xl", shortsCaptureMode ? "rounded-xl shadow-[0_0_36px_rgba(34,211,238,0.24)] ring-1 ring-cyan-200/25" : ""].join(" ")}>
           <ChatRouter
             mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
@@ -471,6 +470,13 @@ function App() {
       </section>
 
       <AioDiscoverySummary />
+
+      <div className="flex justify-center py-2" data-interactive-zone="back-navigation">
+        <button type="button" onClick={returnToKenheelogic} className="group inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-[0_10px_28px_rgba(15,118,110,0.10)] transition hover:-translate-y-0.5 hover:border-teal-400 hover:text-teal-800">
+          <span aria-hidden="true" className="text-base transition group-hover:-translate-x-0.5">←</span>
+          이전으로 돌아가기
+        </button>
+      </div>
 
       <ControlPanel
         stage={drawerStage}
