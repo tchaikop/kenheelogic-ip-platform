@@ -1,7 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
+/* Netlify preview refresh */
 :root {
   color-scheme: dark;
   background: #ffffff;
