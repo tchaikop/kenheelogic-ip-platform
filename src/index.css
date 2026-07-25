@@ -221,12 +221,6 @@ section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 
   color: #087f83 !important;
 }
 
-section[aria-labelledby="aio-discovery-summary-title"] span {
-  border-color: rgba(214, 83, 74, 0.34) !important;
-  background: linear-gradient(180deg, #fff9f7, #fff0ed) !important;
-  color: #a83c35 !important;
-  box-shadow: 0 5px 13px rgba(214, 83, 74, 0.08) !important;
-}
 
 /* Keep work drawers as focused navy tools. */
 aside[data-interactive-zone="assistant-drawer"],
@@ -372,4 +366,124 @@ section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 
   section[data-interactive-zone="stage-board"]::after,
   section[data-interactive-zone="stage-board"] > div:last-child > div article::before,
   section[data-interactive-zone="stage-board"] > div:last-child > div article::after { animation:none !important; }
+}
+
+
+/* Premium demo stays inside the stage viewport; only its cards and signals animate. */
+div[data-demo-stage-shell] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+div[data-demo-stage-shell]::after {
+  content: "";
+  position: absolute;
+  z-index: 18;
+  left: 4%;
+  right: 4%;
+  top: 4.25rem;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(45,212,191,.82), rgba(56,189,248,.70), transparent);
+  box-shadow: 0 0 22px rgba(45,212,191,.48);
+}
+
+div[data-guide-running="true"]::after {
+  animation: premium-demo-scan 4.8s ease-in-out infinite;
+}
+
+div[data-demo-status] {
+  letter-spacing: .04em;
+  animation: premium-status-float 3.2s ease-in-out infinite;
+}
+
+div[data-demo-status] span {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+div[data-guide-running="true"] [data-demo-status-dot] {
+  animation: premium-status-pulse 1.25s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgba(20,184,166,.42);
+}
+
+div[data-guide-running="true"] article[data-stage-card-id] {
+  border-width: 1px !important;
+  border-color: rgba(94,234,212,.40) !important;
+  box-shadow:
+    0 22px 46px rgba(9,34,51,.28),
+    0 0 0 1px rgba(94,234,212,.10),
+    inset 0 1px 0 rgba(255,255,255,.08) !important;
+  animation: premium-card-presence 6.4s ease-in-out infinite;
+  will-change: transform, filter, box-shadow;
+}
+
+div[data-guide-running="true"] section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(2) article[data-stage-card-id] {
+  animation-delay: .7s;
+}
+div[data-guide-running="true"] section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(3) article[data-stage-card-id] {
+  animation-delay: 1.4s;
+}
+div[data-guide-running="true"] section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(4) article[data-stage-card-id] {
+  animation-delay: 2.1s;
+}
+
+div[data-guide-running="true"] article[data-stage-card-id] button {
+  border-color: rgba(94,234,212,.30) !important;
+  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+}
+
+div[data-guide-running="true"] article[data-stage-card-id] button[data-task-button-id] {
+  animation: premium-task-signal 3.8s ease-in-out infinite;
+}
+
+@keyframes premium-demo-scan {
+  0%, 8% { transform: translateY(0); opacity: 0; }
+  18% { opacity: .9; }
+  72% { opacity: .7; }
+  92%, 100% { transform: translateY(31rem); opacity: 0; }
+}
+@keyframes premium-status-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes premium-status-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(20,184,166,.48); }
+  72%, 100% { box-shadow: 0 0 0 8px rgba(20,184,166,0); }
+}
+@keyframes premium-card-presence {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: saturate(.98) brightness(.99);
+  }
+  16% {
+    transform: translateY(-8px) scale(1.018);
+    filter: saturate(1.18) brightness(1.06);
+    box-shadow:
+      0 30px 58px rgba(9,34,51,.34),
+      0 0 0 2px rgba(45,212,191,.32),
+      0 0 34px rgba(45,212,191,.25) !important;
+  }
+  34% {
+    transform: translateY(-2px) scale(1.004);
+    filter: saturate(1.05) brightness(1.02);
+  }
+}
+@keyframes premium-task-signal {
+  0%, 100% { background-color: rgba(255,255,255,.02); box-shadow: inset 0 0 0 rgba(45,212,191,0); }
+  42%, 55% { background-color: rgba(45,212,191,.11); box-shadow: inset 3px 0 0 rgba(94,234,212,.62); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  div[data-demo-stage-shell]::after,
+  div[data-demo-status],
+  div[data-guide-running="true"] [data-demo-status-dot],
+  div[data-guide-running="true"] article[data-stage-card-id],
+  div[data-guide-running="true"] article[data-stage-card-id] button[data-task-button-id] {
+    animation: none !important;
+  }
 }
