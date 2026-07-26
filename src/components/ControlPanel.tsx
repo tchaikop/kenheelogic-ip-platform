@@ -470,24 +470,6 @@ function NestedProcessWorkspace({
   });
   const selectedStep = enrichedSteps.find((step) => step.id === selectedStepIdRef) ?? enrichedSteps[0];
 
-  useEffect(() => {
-    if (!selectedStep?.id) return;
-    const element = stepRefs.current[selectedStep.id];
-    const drawer = element?.closest<HTMLElement>('[data-interactive-zone="task-drawer"]');
-    if (!element || !drawer) return;
-
-    const elementRect = element.getBoundingClientRect();
-    const drawerRect = drawer.getBoundingClientRect();
-    const topBoundary = drawerRect.top + 72;
-    const bottomBoundary = drawerRect.bottom - 20;
-
-    if (elementRect.top < topBoundary) {
-      drawer.scrollTo({ top: Math.max(0, drawer.scrollTop - (topBoundary - elementRect.top)), behavior: "smooth" });
-    } else if (elementRect.bottom > bottomBoundary) {
-      drawer.scrollTo({ top: drawer.scrollTop + (elementRect.bottom - bottomBoundary), behavior: "smooth" });
-    }
-  }, [selectedStep?.id]);
-
   return (
     <section className="rounded-md border border-cyan-700/20 bg-slate-950 p-3 text-cyan-50 shadow-[inset_0_0_24px_rgba(8,145,178,0.18)]">
       <div className="mb-2 flex items-center justify-between gap-3">
