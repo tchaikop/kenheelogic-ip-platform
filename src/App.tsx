@@ -456,6 +456,39 @@ function App() {
             />
           </div>
         }
+        overlays={
+          <>
+          <ControlPanel
+          stage={drawerStage}
+          task={drawerTask}
+          taskDetail={taskCatalog[drawerTask.id]}
+          project={mockProject}
+          artifacts={artifacts}
+          candidates={candidates}
+          drawerOpen={appState.activeDrawerType === "task"}
+          autoCycle={appState.mode === "guide"}
+          captureMode={shortsCaptureMode}
+          activeQuestionPrompt={activeQuestionPrompt}
+          questionAnswers={questionAnswers}
+          autoOpenKitchenEnabled={autoOpenKitchenEnabled}
+          forcedInternalStepId={forcedInternalStepId}
+          forcedOpenKitchenStepId={forcedOpenKitchenStepId}
+          onQuestionPrompt={handleQuestionPrompt}
+          onClose={() => { clearWorkQuestion(); moveToLive({ activeDrawerType: null, activeDrawerTaskId: null }); }}
+          />
+          
+          <AssistantDrawer
+          messages={appState.assistantMessages}
+          relatedStage={assistantStage}
+          relatedTask={assistantTask}
+          drawerOpen={appState.activeDrawerType === "assistant"}
+          onClose={() => moveToLive({ activeDrawerType: null })}
+          onAsk={handleAssistantAsk}
+          onFocusStage={handleSelectStage}
+          onFocusTask={handleSelectTask}
+          />
+          </>
+        }
       />
 
       <PatentMonetizationStory />
@@ -467,35 +500,7 @@ function App() {
         </button>
       </div>
 
-      <ControlPanel
-        stage={drawerStage}
-        task={drawerTask}
-        taskDetail={taskCatalog[drawerTask.id]}
-        project={mockProject}
-        artifacts={artifacts}
-        candidates={candidates}
-        drawerOpen={appState.activeDrawerType === "task"}
-        autoCycle={appState.mode === "guide"}
-        captureMode={shortsCaptureMode}
-        activeQuestionPrompt={activeQuestionPrompt}
-        questionAnswers={questionAnswers}
-        autoOpenKitchenEnabled={autoOpenKitchenEnabled}
-        forcedInternalStepId={forcedInternalStepId}
-        forcedOpenKitchenStepId={forcedOpenKitchenStepId}
-        onQuestionPrompt={handleQuestionPrompt}
-        onClose={() => { clearWorkQuestion(); moveToLive({ activeDrawerType: null, activeDrawerTaskId: null }); }}
-      />
 
-      <AssistantDrawer
-        messages={appState.assistantMessages}
-        relatedStage={assistantStage}
-        relatedTask={assistantTask}
-        drawerOpen={appState.activeDrawerType === "assistant"}
-        onClose={() => moveToLive({ activeDrawerType: null })}
-        onAsk={handleAssistantAsk}
-        onFocusStage={handleSelectStage}
-        onFocusTask={handleSelectTask}
-      />
     </main>
   );
 }
