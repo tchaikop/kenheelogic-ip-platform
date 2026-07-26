@@ -263,7 +263,8 @@ function App() {
   }, [enterManualReadyMode]);
 
   useEffect(() => {
-    if (appState.mode !== "guide") return;
+    // Keep the outer landing page static; only the isolated embedded demo may advance.
+    if (!embeddedDemoMode || appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
     setAppState((current) => current.mode === "guide" ? buildDemoState(step, current.assistantMessages) : current);
 
@@ -286,25 +287,26 @@ function App() {
       if (step.type !== "drawerNext") setQuestionAnswers({});
       return;
     }
-  }, [appState.mode, demoStepIndex]);
+  }, [embeddedDemoMode, appState.mode, demoStepIndex]);
 
   useEffect(() => {
-    if (appState.mode !== "guide") return;
+    // Keep the outer landing page static; only the isolated embedded demo may advance.
+    if (!embeddedDemoMode || appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
     const timer = window.setTimeout(() => {
       setDemoStepIndex((current) => current >= aiRecommendationDemoSteps.length - 1 ? current : current + 1);
     }, step.duration);
     return () => window.clearTimeout(timer);
-  }, [appState.mode, demoStepIndex]);
+  }, [embeddedDemoMode, appState.mode, demoStepIndex]);
 
   useEffect(() => {
-    if (appState.mode !== "guide") return;
+    if (!embeddedDemoMode || appState.mode !== "guide") return;
     if (activeQuestionPrompt?.status !== "waiting") return;
     if (currentDemoStep.type !== "chatAnswer") return;
     const scriptedAnswer = activeQuestionPrompt.scriptedAnswer ?? "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘.";
     const timer = window.setTimeout(() => handleQuestionAnswer(scriptedAnswer), 1100);
     return () => window.clearTimeout(timer);
-  }, [activeQuestionPrompt, appState.mode, currentDemoStep.type, handleQuestionAnswer]);
+  }, [activeQuestionPrompt, embeddedDemoMode, appState.mode, currentDemoStep.type, handleQuestionAnswer]);
 
   const moveToLive = (patch: Partial<AppState> = {}) => {
     setAppState((current) => ({
