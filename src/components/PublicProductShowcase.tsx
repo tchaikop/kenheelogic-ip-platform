@@ -4,9 +4,18 @@ interface PublicProductShowcaseProps {
   statusBar: ReactNode;
   demo: ReactNode;
   console: ReactNode;
+  overlays: ReactNode;
 }
 
-export function PublicProductShowcase({ statusBar, demo, console }: PublicProductShowcaseProps) {
+export function PublicProductShowcase({ statusBar, demo, console, overlays }: PublicProductShowcaseProps) {
+  const returnToKenheelogic = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    window.location.assign("https://kenheelogic.com");
+  };
+
   return (
     <section className="product-showcase" aria-labelledby="product-showcase-title">
       <div className="product-showcase__heading">
@@ -18,23 +27,32 @@ export function PublicProductShowcase({ statusBar, demo, console }: PublicProduc
         <span className="live-indicator"><i /> AUTO DEMO</span>
       </div>
 
-      <div className="product-demo-frame" aria-label="자동 실행 중인 IP 플랫폼 미리보기">
-        <div className="product-demo-frame__chrome">
-          <span /><span /><span />
-          <strong>KENHEELOGIC / IP WORKBENCH</strong>
-          <em>AUTO PREVIEW</em>
-        </div>
-        <div className="product-demo-frame__viewport">
-          <div className="product-demo-frame__locked" aria-hidden="true">
-            {statusBar}
-            {demo}
-            {console}
+      <div className="product-showcase__experience">
+        <div className="product-demo-frame" aria-label="자동 실행 중인 IP 플랫폼 미리보기">
+          <div className="product-demo-frame__chrome">
+            <span /><span /><span />
+            <strong>KENHEELOGIC / IP WORKBENCH</strong>
+            <em>AUTO PREVIEW</em>
           </div>
-          <div className="product-demo-frame__veil">
-            <span>자동 분석 흐름을 재생 중입니다</span>
-            <small>조작 권한은 캔히로직 회원 체계에서 판별됩니다</small>
+          <div className="product-demo-frame__viewport">
+            <div className="product-demo-frame__locked" aria-hidden="true">
+              {statusBar}
+              {demo}
+              {console}
+            </div>
+            <div className="product-demo-overlays" aria-hidden="true">
+              {overlays}
+            </div>
+            <div className="product-demo-frame__shield" aria-hidden="true" />
           </div>
         </div>
+
+        <aside className="product-premium-card" aria-label="프리미엄 회원 전용 공간">
+          <h3>프리미엄 회원<br />전용 공간</h3>
+          <button type="button" onClick={returnToKenheelogic}>
+            ← 이전 화면으로 돌아가기
+          </button>
+        </aside>
       </div>
     </section>
   );
