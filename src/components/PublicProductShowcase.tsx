@@ -5,17 +5,18 @@ interface PublicProductShowcaseProps {
   demo: ReactNode;
   console: ReactNode;
   overlays: ReactNode;
+  unrestricted?: boolean;
 }
 
-export function PublicProductShowcase({ statusBar, demo, console, overlays }: PublicProductShowcaseProps) {
+export function PublicProductShowcase({ statusBar, demo, console, overlays, unrestricted = false }: PublicProductShowcaseProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const viewport = viewportRef.current;
-    if (!viewport) return;
+    if (!viewport || unrestricted) return;
     viewport.setAttribute("inert", "");
     return () => viewport.removeAttribute("inert");
-  }, []);
+  }, [unrestricted]);
 
   const returnToKenheelogic = () => {
     if (window.history.length > 1) {
@@ -36,14 +37,16 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays }: Pu
         <span className="live-indicator"><i /> AUTO DEMO</span>
       </div>
 
-      <div className="product-showcase__experience">
-        <div className="product-demo-frame" aria-label="자동 실행 중인 IP 플랫폼 미리보기">
-          <div className="product-demo-frame__chrome">
-            <span /><span /><span />
-            <strong>KENHEELOGIC / IP WORKBENCH</strong>
-            <em>AUTO PREVIEW</em>
-          </div>
-          <div ref={viewportRef} className="product-demo-frame__viewport">
+      <div className={`product-showcase__experience${unrestricted ? " is-unrestricted" : ""}`}>
+        <div className={unrestricted ? "product-live-workbench" : "product-demo-frame"} aria-label={unrestricted ? "작동 가능한 IP 플랫폼" : "자동 실행 중인 IP 플랫폼 미리보기"}>
+          {!unrestricted && (
+            <div className="product-demo-frame__chrome">
+              <span /><span /><span />
+              <strong>KENHEELOGIC / IP WORKBENCH</strong>
+              <em>AUTO PREVIEW</em>
+            </div>
+          )}
+          <div ref={viewportRef} className={unrestricted ? "product-live-workbench__viewport" : "product-demo-frame__viewport"}>
             <div className="product-demo-frame__locked" aria-hidden="true">
               {statusBar}
               {demo}
@@ -52,16 +55,18 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays }: Pu
             <div className="product-demo-overlays" aria-hidden="true">
               {overlays}
             </div>
-            <div className="product-demo-frame__shield" aria-hidden="true" />
+            {!unrestricted && <div className="product-demo-frame__shield" aria-hidden="true" />}
           </div>
         </div>
 
-        <aside className="product-premium-card" aria-label="프리미엄 회원 전용 공간">
-          <h3>프리미엄 회원<br />전용 공간</h3>
-          <button type="button" onClick={returnToKenheelogic}>
-            ← 이전 화면으로 돌아가기
-          </button>
-        </aside>
+        {!unrestricted && (
+          <aside className="product-premium-card" aria-label="프리미엄 회원 전용 공간">
+            <h3>프리미엄 회원<br />전용 공간</h3>
+            <button type="button" onClick={returnToKenheelogic}>
+              ← 이전 화면으로 돌아가기
+            </button>
+          </aside>
+        )}
       </div>
     </section>
   );
