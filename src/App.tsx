@@ -266,6 +266,9 @@ function App() {
     // Keep the outer landing page static; only the isolated embedded demo may advance.
     if (!embeddedDemoMode || appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: "kenheelogic:demo-will-update", stepIndex: demoStepIndex }, window.location.origin);
+    }
     setAppState((current) => current.mode === "guide" ? buildDemoState(step, current.assistantMessages) : current);
 
     if (step.type === "aiQuestion") {
