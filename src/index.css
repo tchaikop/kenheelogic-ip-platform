@@ -1,10 +1,15 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* Netlify preview refresh 23 */
+/*
+ * Bright precision-lab preview theme
+ * Color-only refinement: layout, components, copy, and interactions stay intact.
+ */
 
 :root {
-  color-scheme: dark;
-  background: #080b12;
+  color-scheme: light;
+  background: #eef4f5;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,10 +21,10 @@ body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(circle at 12% 8%, rgba(45, 212, 191, 0.12), transparent 26rem),
-    radial-gradient(circle at 85% 12%, rgba(245, 158, 11, 0.09), transparent 28rem),
-    linear-gradient(135deg, #070a10 0%, #0d1420 52%, #11151f 100%);
-  color: #eef5f1;
+    radial-gradient(circle at 8% 0%, rgba(25, 170, 164, 0.13), transparent 27rem),
+    radial-gradient(circle at 92% 7%, rgba(35, 112, 166, 0.10), transparent 31rem),
+    linear-gradient(180deg, #f8fbfb 0%, #eef4f5 50%, #f7f9f9 100%);
+  color: #17212b;
 }
 
 button,
@@ -28,18 +33,457 @@ textarea {
   font: inherit;
 }
 
+/* Bright precision-lab hero: light, but visibly technological. */
+header {
+  border-color: rgba(49, 132, 143, 0.28) !important;
+  background:
+    linear-gradient(rgba(17, 112, 122, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 112, 122, 0.055) 1px, transparent 1px),
+    radial-gradient(circle at 50% 28%, rgba(31, 190, 182, 0.16), transparent 22rem),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.99), rgba(229, 244, 244, 0.98)) !important;
+  background-size: 32px 32px, 32px 32px, auto, auto !important;
+  box-shadow:
+    0 22px 54px rgba(24, 70, 78, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -3px 0 rgba(14, 148, 143, 0.14) !important;
+}
+
+header h1 {
+  color: #102331 !important;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+
+header p {
+  color: #4f6470 !important;
+}
+
+header p:first-of-type {
+  border-color: rgba(8, 127, 131, 0.34) !important;
+  background: rgba(226, 249, 247, 0.90) !important;
+  color: #08757a !important;
+  box-shadow: 0 0 22px rgba(21, 171, 164, 0.13) !important;
+}
+
+header svg {
+  color: #07898c !important;
+  filter: drop-shadow(0 0 8px rgba(21, 171, 164, 0.28));
+}
+
+header > div:last-child > div > div:last-child > div {
+  border-color: rgba(214, 83, 74, 0.42) !important;
+  background: linear-gradient(180deg, #fffaf8, #fff1ee) !important;
+  color: #a83c35 !important;
+  box-shadow: 0 9px 25px rgba(214, 83, 74, 0.13) !important;
+}
+
+/* Navy command center: the dark precision instrument, not a dark page. */
+main > section:first-of-type {
+  border-color: #2b5060 !important;
+  background:
+    linear-gradient(90deg, rgba(29, 211, 201, 0.07) 1px, transparent 1px),
+    linear-gradient(180deg, #12283a, #0c1d2f) !important;
+  background-size: 44px 44px, auto !important;
+  box-shadow:
+    0 18px 40px rgba(15, 32, 51, 0.22),
+    inset 0 3px 0 rgba(47, 207, 197, 0.38) !important;
+}
+
+main > section:first-of-type > div:first-child > div {
+  border-color: rgba(130, 208, 210, 0.20) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: inset 0 0 20px rgba(33, 201, 192, 0.035);
+}
+
+main > section:first-of-type .text-slate-400 {
+  color: #96b7c1 !important;
+}
+
+main > section:first-of-type .text-slate-100,
+main > section:first-of-type .text-slate-300 {
+  color: #edf8fa !important;
+}
+
+/* Icy workflow field connects the dark instruments to the bright page. */
+section[data-interactive-zone="stage-board"] {
+  border-color: rgba(52, 145, 151, 0.34) !important;
+  background:
+    linear-gradient(rgba(17, 112, 122, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 112, 122, 0.055) 1px, transparent 1px),
+    radial-gradient(circle at 50% 54%, rgba(31, 193, 183, 0.15), transparent 29rem),
+    linear-gradient(145deg, rgba(247, 253, 253, 0.98), rgba(222, 241, 242, 0.96)) !important;
+  background-size: 28px 28px, 28px 28px, auto, auto !important;
+  box-shadow:
+    0 20px 50px rgba(24, 70, 78, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+section[data-interactive-zone="stage-board"] > div:nth-child(3) h2 {
+  color: #122938 !important;
+}
+
+section[data-interactive-zone="stage-board"] > div:nth-child(3) p {
+  color: #087f83 !important;
+}
+
+section[data-interactive-zone="stage-board"] > div:nth-child(3) > span {
+  border-color: rgba(8, 127, 131, 0.34) !important;
+  background: rgba(229, 248, 247, 0.94) !important;
+  color: #087277 !important;
+  box-shadow: 0 0 20px rgba(21, 171, 164, 0.11) !important;
+}
+
+article[data-stage-card-id] {
+  border-color: #315268 !important;
+  background: linear-gradient(160deg, #192d43, #112238) !important;
+  box-shadow:
+    0 19px 38px rgba(15, 32, 51, 0.24),
+    inset 0 1px 0 rgba(166, 224, 227, 0.10) !important;
+}
+
+article[data-stage-card-id]:nth-of-type(2) {
+  border-color: rgba(32, 187, 181, 0.72) !important;
+  box-shadow:
+    0 21px 42px rgba(15, 32, 51, 0.25),
+    0 0 0 1px rgba(32, 187, 181, 0.15),
+    0 0 28px rgba(32, 187, 181, 0.16) !important;
+}
+
+article[data-stage-card-id] footer {
+  background: rgba(8, 23, 40, 0.88) !important;
+}
+
+article[data-stage-card-id] button {
+  border-color: rgba(75, 184, 190, 0.29) !important;
+}
+
+/* Strong execution console: the main call to action. */
+section[data-interactive-zone="chat-router"] {
+  border-color: #0f888b !important;
+  background:
+    linear-gradient(90deg, rgba(178, 255, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(135deg, #07515f, #0a7778 58%, #087f83) !important;
+  background-size: 32px 32px, auto !important;
+  box-shadow:
+    0 20px 44px rgba(8, 87, 95, 0.27),
+    inset 0 2px 0 rgba(153, 255, 244, 0.24) !important;
+}
+
+section[data-interactive-zone="chat-router"] h2,
+section[data-interactive-zone="chat-router"] button {
+  color: #f7ffff !important;
+}
+
+section[data-interactive-zone="chat-router"] input,
+section[data-interactive-zone="chat-router"] textarea {
+  border-color: rgba(105, 217, 214, 0.54) !important;
+  background: rgba(247, 255, 255, 0.95) !important;
+  color: #18313a !important;
+  box-shadow: inset 0 1px 4px rgba(12, 63, 70, 0.09) !important;
+}
+
+/* Guide control */
+div[data-interactive-zone="guide-control"] button {
+  border-color: rgba(8, 127, 131, 0.36) !important;
+  background: linear-gradient(180deg, #edfbfa, #dff3f2) !important;
+  color: #086e73 !important;
+  box-shadow: 0 7px 18px rgba(8, 87, 95, 0.10) !important;
+}
+
+/* Platform overview rests on a calm readable surface. */
+section[aria-labelledby="aio-discovery-summary-title"] {
+  border-color: rgba(71, 129, 137, 0.26) !important;
+  background: linear-gradient(145deg, #ffffff, #f4f9f9) !important;
+  color: #52616c !important;
+  box-shadow:
+    0 18px 44px rgba(30, 55, 65, 0.10),
+    inset 4px 0 0 rgba(13, 148, 136, 0.50) !important;
+}
+
+section[aria-labelledby="aio-discovery-summary-title"] h2 {
+  color: #17212b !important;
+}
+
+section[aria-labelledby="aio-discovery-summary-title"] p {
+  color: #52616c !important;
+}
+
+section[aria-labelledby="aio-discovery-summary-title"] > div > p {
+  color: #087f83 !important;
+}
+
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div {
+  border-color: rgba(82, 145, 151, 0.24) !important;
+  background: linear-gradient(180deg, #f7fbfb, #edf5f5) !important;
+  box-shadow: 0 5px 14px rgba(30, 85, 91, 0.05) !important;
+}
+
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div > div {
+  color: #087f83 !important;
+}
+
+
+/* Keep work drawers as focused navy tools. */
+aside[data-interactive-zone="assistant-drawer"],
+aside[data-interactive-zone="control-panel"] {
+  background: rgba(15, 32, 51, 0.97) !important;
+}
+
 @keyframes soft-pulse {
   0%,
   100% {
-    opacity: 0.58;
-    box-shadow: 0 0 0 rgba(34, 211, 238, 0);
+    opacity: 0.62;
+    box-shadow: 0 0 0 rgba(8, 127, 131, 0);
   }
   50% {
     opacity: 1;
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.32);
+    box-shadow: 0 0 19px rgba(8, 127, 131, 0.32);
   }
 }
 
 .animate-soft-pulse {
   animation: soft-pulse 2.8s ease-in-out infinite;
+}
+
+
+/* Activation pass: motion cues and a stronger IP pipeline. */
+header { position: relative; isolation: isolate; overflow: hidden; }
+header > * { position: relative; z-index: 2; }
+header::before {
+  content: ""; position: absolute; z-index: 1; top: -30%; bottom: -30%; left: -18%;
+  width: 16%; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(72,230,218,.03), rgba(72,230,218,.22), rgba(255,255,255,.72), rgba(72,230,218,.13), transparent);
+  filter: blur(8px); transform: skewX(-16deg);
+  animation: hero-data-scan 8s cubic-bezier(.45,0,.2,1) infinite;
+}
+header::after {
+  content: ""; position: absolute; z-index: 0; left: 20%; right: 20%; bottom: -7rem;
+  height: 12rem; pointer-events: none; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(20,190,180,.24), transparent 68%);
+  filter: blur(16px); animation: hero-core-breathe 4.8s ease-in-out infinite;
+}
+header h1 { letter-spacing: -.045em; filter: drop-shadow(0 10px 18px rgba(15,46,61,.08)); }
+header svg { animation: instrument-heartbeat 3.2s ease-in-out infinite; }
+
+section[data-interactive-zone="stage-board"] { position: relative; isolation: isolate; overflow: hidden; }
+section[data-interactive-zone="stage-board"]::after {
+  content: ""; position: absolute; z-index: 0; left: -20%; right: -20%; top: 43%;
+  height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, rgba(31,187,181,.10) 18%, rgba(91,245,230,.78) 48%, rgba(31,187,181,.12) 78%, transparent 100%);
+  box-shadow: 0 0 24px rgba(31,187,181,.38);
+  animation: workflow-signal 5.2s ease-in-out infinite;
+}
+section[data-interactive-zone="stage-board"] > * { position: relative; z-index: 1; }
+section[data-interactive-zone="stage-board"] > div:last-child > div article[data-stage-card-id] {
+  position: relative; overflow: hidden;
+  transition: transform 320ms ease, border-color 320ms ease, box-shadow 320ms ease, filter 320ms ease !important;
+}
+section[data-interactive-zone="stage-board"] > div:last-child > div article[data-stage-card-id]::before {
+  content: ""; position: absolute; z-index: 3; top: 0; left: -70%; width: 42%; height: 2px;
+  pointer-events: none; background: linear-gradient(90deg, transparent, #72fff2, transparent);
+  box-shadow: 0 0 18px rgba(72,255,242,.70);
+  animation: card-status-sweep 4.4s ease-in-out infinite;
+}
+section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(2) article::before { animation-delay: .45s; }
+section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(3) article::before { animation-delay: .9s; }
+section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(4) article::before { animation-delay: 1.35s; }
+section[data-interactive-zone="stage-board"] > div:last-child > div article[data-stage-card-id]::after {
+  content: ""; position: absolute; z-index: 0; right: -2.8rem; top: -2.8rem;
+  width: 8rem; height: 8rem; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(58,226,213,.15), transparent 68%);
+  animation: instrument-heartbeat 4s ease-in-out infinite;
+}
+section[data-interactive-zone="stage-board"] > div:last-child > div article[data-stage-card-id]:hover {
+  transform: translateY(-7px) scale(1.015);
+  border-color: rgba(91,231,221,.82) !important;
+  box-shadow: 0 26px 48px rgba(11,37,53,.28), 0 0 0 1px rgba(91,231,221,.18), 0 0 30px rgba(31,187,181,.22) !important;
+  filter: saturate(1.12);
+}
+
+section[aria-labelledby="aio-discovery-summary-title"] {
+  position: relative; isolation: isolate; overflow: hidden;
+  border-top: 3px solid rgba(14,148,136,.62) !important;
+  background: radial-gradient(circle at 90% 10%, rgba(21,171,164,.12), transparent 24rem), linear-gradient(145deg,#fff,#edf7f7) !important;
+}
+section[aria-labelledby="aio-discovery-summary-title"]::after {
+  content: ""; position: absolute; z-index: 0; top: 0; right: -8rem; width: 24rem; height: 24rem;
+  pointer-events: none; border: 1px solid rgba(13,148,136,.12); border-radius: 50%;
+  box-shadow: 0 0 0 3rem rgba(13,148,136,.035), 0 0 0 7rem rgba(13,148,136,.025);
+}
+section[aria-labelledby="aio-discovery-summary-title"] > div { position: relative; z-index: 1; }
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 {
+  position: relative; gap: .85rem !important; counter-reset: pipeline-step;
+}
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div {
+  --pipeline-accent: #0d9488; position: relative; min-height: 6.8rem; overflow: hidden;
+  padding: 1.05rem 1rem 1rem 1.25rem !important;
+  border: 1px solid color-mix(in srgb, var(--pipeline-accent) 38%, #d7e6e8) !important;
+  border-left: 5px solid var(--pipeline-accent) !important; border-radius: .75rem !important;
+  background: radial-gradient(circle at 94% 12%, color-mix(in srgb,var(--pipeline-accent) 14%,transparent), transparent 7rem), linear-gradient(145deg,#fff 0%,#eef8f7 100%) !important;
+  box-shadow: 0 12px 25px rgba(24,70,78,.11), inset 0 1px 0 rgba(255,255,255,.95) !important;
+  transition: transform 280ms ease, box-shadow 280ms ease, border-color 280ms ease !important;
+  counter-increment: pipeline-step;
+}
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div:nth-child(2) { --pipeline-accent: #167ca1; }
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div:nth-child(3) { --pipeline-accent: #5266b0; }
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div:nth-child(4) { --pipeline-accent: #d65d50; }
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div::after {
+  content: counter(pipeline-step, decimal-leading-zero); position: absolute; right: .7rem; bottom: -.9rem;
+  color: color-mix(in srgb,var(--pipeline-accent) 12%,transparent);
+  font-size: 4.7rem; font-weight: 900; line-height: 1; letter-spacing: -.08em; pointer-events: none;
+}
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div:hover {
+  transform: translateY(-5px); border-color: var(--pipeline-accent) !important;
+  box-shadow: 0 18px 34px rgba(24,70,78,.17), 0 0 0 1px color-mix(in srgb,var(--pipeline-accent) 15%,transparent) !important;
+}
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div > div {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; min-width: 5.3rem;
+  border-radius: 999px; padding: .28rem .65rem;
+  background: color-mix(in srgb,var(--pipeline-accent) 13%,white);
+  color: color-mix(in srgb,var(--pipeline-accent) 88%,#102331) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--pipeline-accent) 25%,transparent);
+}
+section[aria-labelledby="aio-discovery-summary-title"] div.grid.md\:grid-cols-2 > div > p {
+  position: relative; z-index: 1; color: #334955 !important; font-weight: 520;
+}
+
+@keyframes hero-data-scan {
+  0%,12% { left:-22%; opacity:0; } 24% { opacity:1; } 72% { opacity:.85; } 88%,100% { left:112%; opacity:0; }
+}
+@keyframes hero-core-breathe {
+  0%,100% { opacity:.58; transform:scaleX(.86); } 50% { opacity:1; transform:scaleX(1.08); }
+}
+@keyframes workflow-signal {
+  0%,100% { opacity:.25; transform:translateX(-18%); } 48%,58% { opacity:.92; transform:translateX(18%); }
+}
+@keyframes card-status-sweep {
+  0%,18% { left:-70%; opacity:0; } 36% { opacity:1; } 70%,100% { left:132%; opacity:0; }
+}
+@keyframes instrument-heartbeat {
+  0%,100% { opacity:.72; filter:saturate(.92); } 50% { opacity:1; filter:saturate(1.28); }
+}
+@media (prefers-reduced-motion: reduce) {
+  header::before, header::after, header svg,
+  section[data-interactive-zone="stage-board"]::after,
+  section[data-interactive-zone="stage-board"] > div:last-child > div article::before,
+  section[data-interactive-zone="stage-board"] > div:last-child > div article::after { animation:none !important; }
+}
+
+
+/* Premium demo stays inside the stage viewport; only its cards and signals animate. */
+div[data-demo-stage-shell] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+
+div[data-demo-stage-shell]::after {
+  content: "";
+  position: absolute;
+  z-index: 18;
+  left: 4%;
+  right: 4%;
+  top: 4.25rem;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(45,212,191,.82), rgba(56,189,248,.70), transparent);
+  box-shadow: 0 0 22px rgba(45,212,191,.48);
+}
+
+div[data-guide-running="true"]::after {
+  animation: premium-demo-scan 4.8s ease-in-out infinite;
+}
+
+div[data-demo-status] {
+  letter-spacing: .04em;
+  animation: premium-status-float 3.2s ease-in-out infinite;
+}
+
+div[data-demo-status] span {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+div[data-guide-running="true"] [data-demo-status-dot] {
+  animation: premium-status-pulse 1.25s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgba(20,184,166,.42);
+}
+
+div[data-guide-running="true"] article[data-stage-card-id] {
+  border-width: 1px !important;
+  border-color: rgba(94,234,212,.40) !important;
+  box-shadow:
+    0 22px 46px rgba(9,34,51,.28),
+    0 0 0 1px rgba(94,234,212,.10),
+    inset 0 1px 0 rgba(255,255,255,.08) !important;
+  animation: premium-card-presence 6.4s ease-in-out infinite;
+  will-change: transform, filter, box-shadow;
+}
+
+div[data-guide-running="true"] section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(2) article[data-stage-card-id] {
+  animation-delay: .7s;
+}
+div[data-guide-running="true"] section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(3) article[data-stage-card-id] {
+  animation-delay: 1.4s;
+}
+div[data-guide-running="true"] section[data-interactive-zone="stage-board"] > div:last-child > div:nth-child(4) article[data-stage-card-id] {
+  animation-delay: 2.1s;
+}
+
+div[data-guide-running="true"] article[data-stage-card-id] button {
+  border-color: rgba(94,234,212,.30) !important;
+  transition: border-color 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+}
+
+div[data-guide-running="true"] article[data-stage-card-id] button[data-task-button-id] {
+  animation: premium-task-signal 3.8s ease-in-out infinite;
+}
+
+@keyframes premium-demo-scan {
+  0%, 8% { transform: translateY(0); opacity: 0; }
+  18% { opacity: .9; }
+  72% { opacity: .7; }
+  92%, 100% { transform: translateY(31rem); opacity: 0; }
+}
+@keyframes premium-status-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes premium-status-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(20,184,166,.48); }
+  72%, 100% { box-shadow: 0 0 0 8px rgba(20,184,166,0); }
+}
+@keyframes premium-card-presence {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    filter: saturate(.98) brightness(.99);
+  }
+  16% {
+    transform: translateY(-8px) scale(1.018);
+    filter: saturate(1.18) brightness(1.06);
+    box-shadow:
+      0 30px 58px rgba(9,34,51,.34),
+      0 0 0 2px rgba(45,212,191,.32),
+      0 0 34px rgba(45,212,191,.25) !important;
+  }
+  34% {
+    transform: translateY(-2px) scale(1.004);
+    filter: saturate(1.05) brightness(1.02);
+  }
+}
+@keyframes premium-task-signal {
+  0%, 100% { background-color: rgba(255,255,255,.02); box-shadow: inset 0 0 0 rgba(45,212,191,0); }
+  42%, 55% { background-color: rgba(45,212,191,.11); box-shadow: inset 3px 0 0 rgba(94,234,212,.62); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  div[data-demo-stage-shell]::after,
+  div[data-demo-status],
+  div[data-guide-running="true"] [data-demo-status-dot],
+  div[data-guide-running="true"] article[data-stage-card-id],
+  div[data-guide-running="true"] article[data-stage-card-id] button[data-task-button-id] {
+    animation: none !important;
+  }
 }

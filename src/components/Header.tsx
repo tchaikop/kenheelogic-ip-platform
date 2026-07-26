@@ -31,10 +31,10 @@ export function Header({ captureMode = false }: HeaderProps) {
           </h1>
 
           <p className="mt-4 text-lg font-medium text-cyan-50/90 sm:text-xl">
-            From Patent Mapping to IP Monetization
+            특허망 분석에서 IP 수익화까지
           </p>
           <p className="mt-1 text-sm text-slate-300 sm:text-base">
-            Patent Gap Analysis · Specification Generation · Technology Transfer Workflow
+            특허 공백 분석 · 명세서 생성 · 기술거래 워크플로
           </p>
 
           <div className="mx-auto mt-5 grid max-w-2xl gap-2 sm:grid-cols-2">

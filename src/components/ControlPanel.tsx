@@ -470,11 +470,6 @@ function NestedProcessWorkspace({
   });
   const selectedStep = enrichedSteps.find((step) => step.id === selectedStepIdRef) ?? enrichedSteps[0];
 
-  useEffect(() => {
-    if (!selectedStep?.id) return;
-    stepRefs.current[selectedStep.id]?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-  }, [selectedStep?.id]);
-
   return (
     <section className="rounded-md border border-cyan-700/20 bg-slate-950 p-3 text-cyan-50 shadow-[inset_0_0_24px_rgba(8,145,178,0.18)]">
       <div className="mb-2 flex items-center justify-between gap-3">

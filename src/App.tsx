@@ -10,7 +10,9 @@ import { ProjectStatusBar } from "./components/ProjectStatusBar";
 import { StageBoard } from "./components/StageBoard";
 import { ControlPanel } from "./components/ControlPanel";
 import { AssistantDrawer, type AssistantMessage } from "./components/AssistantDrawer";
-import { AioDiscoverySummary } from "./components/AioDiscoverySummary";
+import { PublicProductShowcase } from "./components/PublicProductShowcase";
+import { PatentMonetizationStory } from "./components/PatentMonetizationStory";
+import "./styles/landing-system.css";
 import {
   artifacts,
   candidates,
@@ -65,6 +67,16 @@ const stageTaskOrder: Record<string, string[]> = Object.fromEntries(
   workflowStages.map((stage) => [stage.id, stage.tasks.map((task) => task.id)]),
 );
 
+const TRUSTED_KENHEELOGIC_ORIGINS = new Set([
+  "https://kenheelogic.com",
+  "https://www.kenheelogic.com",
+]);
+
+function isTrustedKenheelogicOrigin(origin: string) {
+  return TRUSTED_KENHEELOGIC_ORIGINS.has(origin)
+    || /^https:\/\/deploy-preview-\d+--kenheelogic-homepage\.netlify\.app$/.test(origin);
+}
+
 const aiRecommendationDemoSteps: DemoStep[] = [
   { type: "hero", duration: 2100 },
   {
@@ -110,6 +122,7 @@ function App() {
   const stageRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<HTMLDivElement | null>(null);
   const suppressNextManualActionRef = useRef(false);
+  const [canAccessPremium, setCanAccessPremium] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [appState, setAppState] = useState<AppState>(() => buildDemoState(aiRecommendationDemoSteps[0], []));
   const [activeQuestionPrompt, setActiveQuestionPrompt] = useState<ActiveQuestionPrompt | null>(null);
@@ -121,8 +134,41 @@ function App() {
     return new URLSearchParams(window.location.search).get("capture") === "shorts";
   }, []);
 
+  const embeddedDemoMode = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("embeddedDemo") === "1";
+  }, []);
+
+  useEffect(() => {
+    if (!embeddedDemoMode) return;
+    const root = document.getElementById("root");
+    if (!root) return;
+    root.setAttribute("inert", "");
+    return () => root.removeAttribute("inert");
+  }, [embeddedDemoMode]);
+
   const currentDemoStep = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
   const walkthroughMode = appState.mode === "guide";
+
+  useEffect(() => {
+    const receiveAccess = (event: MessageEvent) => {
+      if (window.parent === window || event.source !== window.parent) return;
+      if (!isTrustedKenheelogicOrigin(event.origin)) return;
+      if (event.data?.type !== "kenheelogic:premium-access") return;
+      setCanAccessPremium(event.data.canAccessPremium === true);
+    };
+
+    window.addEventListener("message", receiveAccess);
+    return () => window.removeEventListener("message", receiveAccess);
+  }, []);
+
+  useEffect(() => {
+    if (!canAccessPremium) return;
+    setAppState((current) => buildManualReadyState(current.assistantMessages));
+    setDemoStepIndex(0);
+    setActiveQuestionPrompt(null);
+    setQuestionAnswers({});
+  }, [canAccessPremium]);
 
   const activeStage = useMemo(
     () => workflowStages.find((stage) => stage.id === appState.activeStageId) ?? workflowStages[0],
@@ -165,13 +211,6 @@ function App() {
     });
   }, []);
 
-  const resetGuideState = useCallback(() => {
-    setDemoStepIndex(0);
-    setActiveQuestionPrompt(null);
-    setQuestionAnswers({});
-    setAppState(buildDemoState(aiRecommendationDemoSteps[0], []));
-  }, []);
-
   const enterManualReadyMode = useCallback(() => {
     let enteredFromGuide = false;
     setAppState((current) => {
@@ -184,7 +223,6 @@ function App() {
       setActiveQuestionPrompt(null);
       setQuestionAnswers({});
       suppressNextManualActionRef.current = true;
-      window.setTimeout(() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
       window.setTimeout(() => { suppressNextManualActionRef.current = false; }, 160);
     }
   }, []);
@@ -194,15 +232,7 @@ function App() {
     setDemoStepIndex(0);
     setActiveQuestionPrompt(null);
     setQuestionAnswers({});
-    window.setTimeout(() => chatRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
   }, []);
-
-  const restartGuide = useCallback(() => {
-    suppressNextManualActionRef.current = true;
-    resetGuideState();
-    window.setTimeout(() => heroRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
-    window.setTimeout(() => { suppressNextManualActionRef.current = false; }, 180);
-  }, [resetGuideState]);
 
   const handleBackgroundClick = useCallback(
     (event: MouseEvent<HTMLElement>) => {
@@ -233,8 +263,12 @@ function App() {
   }, [enterManualReadyMode]);
 
   useEffect(() => {
-    if (appState.mode !== "guide") return;
+    // Keep the outer landing page static; only the isolated embedded demo may advance.
+    if (!embeddedDemoMode || appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: "kenheelogic:demo-will-update", stepIndex: demoStepIndex }, window.location.origin);
+    }
     setAppState((current) => current.mode === "guide" ? buildDemoState(step, current.assistantMessages) : current);
 
     if (step.type === "aiQuestion") {
@@ -256,41 +290,26 @@ function App() {
       if (step.type !== "drawerNext") setQuestionAnswers({});
       return;
     }
-  }, [appState.mode, demoStepIndex]);
+  }, [embeddedDemoMode, appState.mode, demoStepIndex]);
 
   useEffect(() => {
-    if (appState.mode !== "guide") return;
+    // Keep the outer landing page static; only the isolated embedded demo may advance.
+    if (!embeddedDemoMode || appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
     const timer = window.setTimeout(() => {
       setDemoStepIndex((current) => current >= aiRecommendationDemoSteps.length - 1 ? current : current + 1);
     }, step.duration);
     return () => window.clearTimeout(timer);
-  }, [appState.mode, demoStepIndex]);
+  }, [embeddedDemoMode, appState.mode, demoStepIndex]);
 
   useEffect(() => {
-    if (appState.mode !== "guide") return;
-    const target = appState.viewMode === "heroIntro" ? heroRef.current : appState.viewMode === "chatInput" ? chatRef.current : stageRef.current;
-    const timer = window.setTimeout(() => target?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
-    return () => window.clearTimeout(timer);
-  }, [appState.activeDrawerType, appState.activeStageId, appState.activeTaskId, appState.viewMode, appState.mode]);
-
-  useEffect(() => {
-    if (appState.mode !== "guide") return;
-    if (appState.viewMode !== "stageFocus") return;
-    const timers = [360, 1200, 2200].map((delay) => window.setTimeout(() => {
-      document.querySelector(`[data-task-button-id="${appState.activeTaskId}"]`)?.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
-    }, delay));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [appState.activeTaskId, appState.mode, appState.viewMode]);
-
-  useEffect(() => {
-    if (appState.mode !== "guide") return;
+    if (!embeddedDemoMode || appState.mode !== "guide") return;
     if (activeQuestionPrompt?.status !== "waiting") return;
     if (currentDemoStep.type !== "chatAnswer") return;
     const scriptedAnswer = activeQuestionPrompt.scriptedAnswer ?? "한국 적용 가능성과 등록가능성을 우선해서 정밀하게 좁혀줘.";
     const timer = window.setTimeout(() => handleQuestionAnswer(scriptedAnswer), 1100);
     return () => window.clearTimeout(timer);
-  }, [activeQuestionPrompt, appState.mode, currentDemoStep.type, handleQuestionAnswer]);
+  }, [activeQuestionPrompt, embeddedDemoMode, appState.mode, currentDemoStep.type, handleQuestionAnswer]);
 
   const moveToLive = (patch: Partial<AppState> = {}) => {
     setAppState((current) => ({
@@ -432,75 +451,175 @@ function App() {
     appState.mode === "guide" &&
     (currentDemoStep.type === "openKitchen" || currentDemoStep.type === "aiQuestion" || currentDemoStep.type === "chatAnswer");
 
-  return (
-    <main onClick={handleBackgroundClick} className={["mx-auto flex min-h-screen w-full max-w-[1720px] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8", shortsCaptureMode ? "max-[640px]:gap-2 max-[640px]:px-3 max-[640px]:py-2" : ""].join(" ")}>
-      <div ref={heroRef}><Header captureMode={shortsCaptureMode} /></div>
-      <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
-      <div className="flex justify-end" data-interactive-zone="guide-control">
-        <button type="button" onClick={restartGuide} className="rounded-md border border-cyan-200/35 bg-cyan-300/12 px-3 py-1.5 text-xs font-semibold text-cyan-50 shadow-[0_0_18px_rgba(34,211,238,0.14)] transition hover:border-cyan-100/70 hover:bg-cyan-200/20">자동 가이드 켜기</button>
-      </div>
+  const returnToKenheelogic = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+    window.location.assign("https://kenheelogic.com");
+  };
 
-      <section className="flex flex-1 flex-col gap-4">
-        <StageBoard
-          ref={stageRef}
-          stages={workflowStages}
-          selectedStageId={appState.focusedStageId}
-          selectedTaskId={workViewActive ? appState.activeTaskId : ""}
-          activeTaskIds={workViewActive ? activeTaskIds : []}
-          taskStatusMap={appState.taskStatusMap}
-          captureMode={shortsCaptureMode}
-          onSelectStage={handleSelectStage}
-          onSelectTask={handleSelectTask}
-        />
-        <div ref={chatRef} className={["mx-auto w-full max-w-5xl", shortsCaptureMode ? "rounded-xl shadow-[0_0_36px_rgba(34,211,238,0.24)] ring-1 ring-cyan-200/25" : ""].join(" ")}>
-          <ChatRouter
-            mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
-            onModeChange={handleRouterSelection}
-            onActivate={enterManualReadyMode}
-            onAssistantQuestion={handleChatRouterResponse}
-            activeQuestionPrompt={activeQuestionPrompt}
-            onQuestionAnswer={handleQuestionAnswer}
+  if (embeddedDemoMode) {
+    return (
+      <main className="product-demo-embedded-root" aria-label="자동 실행 중인 IP 플랫폼">
+        <div className="product-demo-frame__locked" aria-hidden="true">
+          <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
+          <div className="relative" data-demo-stage-shell data-guide-running={walkthroughMode ? "true" : "false"}>
+            <StageBoard
+              ref={stageRef}
+              stages={workflowStages}
+              selectedStageId={appState.focusedStageId}
+              selectedTaskId={workViewActive ? appState.activeTaskId : ""}
+              activeTaskIds={workViewActive ? activeTaskIds : []}
+              taskStatusMap={appState.taskStatusMap}
+              captureMode={shortsCaptureMode}
+              onSelectStage={handleSelectStage}
+              onSelectTask={handleSelectTask}
+            />
+          </div>
+          <div ref={chatRef} className="mx-auto mt-3 w-full max-w-5xl">
+            <ChatRouter
+              mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
+              onModeChange={handleRouterSelection}
+              onActivate={() => undefined}
+              onAssistantQuestion={handleChatRouterResponse}
+              activeQuestionPrompt={activeQuestionPrompt}
+              onQuestionAnswer={handleQuestionAnswer}
+              project={mockProject}
+              candidates={candidates}
+              artifacts={artifacts}
+              captureMode={shortsCaptureMode}
+              walkthroughMode={walkthroughMode}
+              walkthroughInputText={walkthroughInputText}
+            />
+          </div>
+        </div>
+        <div className="product-demo-overlays" aria-hidden="true">
+          <ControlPanel
+            stage={drawerStage}
+            task={drawerTask}
+            taskDetail={taskCatalog[drawerTask.id]}
             project={mockProject}
-            candidates={candidates}
             artifacts={artifacts}
+            candidates={candidates}
+            drawerOpen={appState.activeDrawerType === "task"}
+            autoCycle={appState.mode === "guide"}
             captureMode={shortsCaptureMode}
-            walkthroughMode={walkthroughMode}
-            walkthroughInputText={walkthroughInputText}
+            activeQuestionPrompt={activeQuestionPrompt}
+            questionAnswers={questionAnswers}
+            autoOpenKitchenEnabled={autoOpenKitchenEnabled}
+            forcedInternalStepId={forcedInternalStepId}
+            forcedOpenKitchenStepId={forcedOpenKitchenStepId}
+            onQuestionPrompt={handleQuestionPrompt}
+            onClose={() => { clearWorkQuestion(); moveToLive({ activeDrawerType: null, activeDrawerTaskId: null }); }}
+          />
+          <AssistantDrawer
+            messages={appState.assistantMessages}
+            relatedStage={assistantStage}
+            relatedTask={assistantTask}
+            drawerOpen={appState.activeDrawerType === "assistant"}
+            onClose={() => moveToLive({ activeDrawerType: null })}
+            onAsk={handleAssistantAsk}
+            onFocusStage={handleSelectStage}
+            onFocusTask={handleSelectTask}
           />
         </div>
-      </section>
+      </main>
+    );
+  }
 
-      <AioDiscoverySummary />
-
-      <ControlPanel
-        stage={drawerStage}
-        task={drawerTask}
-        taskDetail={taskCatalog[drawerTask.id]}
-        project={mockProject}
-        artifacts={artifacts}
-        candidates={candidates}
-        drawerOpen={appState.activeDrawerType === "task"}
-        autoCycle={appState.mode === "guide"}
-        captureMode={shortsCaptureMode}
-        activeQuestionPrompt={activeQuestionPrompt}
-        questionAnswers={questionAnswers}
-        autoOpenKitchenEnabled={autoOpenKitchenEnabled}
-        forcedInternalStepId={forcedInternalStepId}
-        forcedOpenKitchenStepId={forcedOpenKitchenStepId}
-        onQuestionPrompt={handleQuestionPrompt}
-        onClose={() => { clearWorkQuestion(); moveToLive({ activeDrawerType: null, activeDrawerTaskId: null }); }}
+  return (
+    <main onClick={handleBackgroundClick} className={["mx-auto flex min-h-screen w-full max-w-[1720px] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8", shortsCaptureMode ? "max-[640px]:gap-2 max-[640px]:px-3 max-[640px]:py-2" : ""].join(" ")}>
+      <div className="flex justify-start" data-interactive-zone="back-navigation">
+        <button type="button" onClick={returnToKenheelogic} className="group inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-4 py-2 text-sm font-semibold text-slate-700 shadow-[0_10px_28px_rgba(15,118,110,0.10)] transition hover:-translate-y-0.5 hover:border-teal-400 hover:text-teal-800">
+          <span aria-hidden="true" className="text-base transition group-hover:-translate-x-0.5">←</span>
+          이전으로 돌아가기
+        </button>
+      </div>
+      <div ref={heroRef}><Header captureMode={shortsCaptureMode} /></div>
+      <PublicProductShowcase
+        unrestricted={canAccessPremium}
+        statusBar={
+          <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
+        }
+        demo={
+          <div className="relative" data-demo-stage-shell data-guide-running={walkthroughMode ? "true" : "false"}>
+            <StageBoard
+              ref={stageRef}
+              stages={workflowStages}
+              selectedStageId={appState.focusedStageId}
+              selectedTaskId={workViewActive ? appState.activeTaskId : ""}
+              activeTaskIds={workViewActive ? activeTaskIds : []}
+              taskStatusMap={appState.taskStatusMap}
+              captureMode={shortsCaptureMode}
+              onSelectStage={handleSelectStage}
+              onSelectTask={handleSelectTask}
+            />
+          </div>
+        }
+        console={
+          <div ref={chatRef} className="mx-auto mt-3 w-full max-w-5xl">
+            <ChatRouter
+              mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
+              onModeChange={handleRouterSelection}
+              onActivate={() => undefined}
+              onAssistantQuestion={handleChatRouterResponse}
+              activeQuestionPrompt={activeQuestionPrompt}
+              onQuestionAnswer={handleQuestionAnswer}
+              project={mockProject}
+              candidates={candidates}
+              artifacts={artifacts}
+              captureMode={shortsCaptureMode}
+              walkthroughMode={walkthroughMode}
+              walkthroughInputText={walkthroughInputText}
+            />
+          </div>
+        }
+        overlays={
+          <>
+          <ControlPanel
+          stage={drawerStage}
+          task={drawerTask}
+          taskDetail={taskCatalog[drawerTask.id]}
+          project={mockProject}
+          artifacts={artifacts}
+          candidates={candidates}
+          drawerOpen={appState.activeDrawerType === "task"}
+          autoCycle={appState.mode === "guide"}
+          captureMode={shortsCaptureMode}
+          activeQuestionPrompt={activeQuestionPrompt}
+          questionAnswers={questionAnswers}
+          autoOpenKitchenEnabled={autoOpenKitchenEnabled}
+          forcedInternalStepId={forcedInternalStepId}
+          forcedOpenKitchenStepId={forcedOpenKitchenStepId}
+          onQuestionPrompt={handleQuestionPrompt}
+          onClose={() => { clearWorkQuestion(); moveToLive({ activeDrawerType: null, activeDrawerTaskId: null }); }}
+          />
+          
+          <AssistantDrawer
+          messages={appState.assistantMessages}
+          relatedStage={assistantStage}
+          relatedTask={assistantTask}
+          drawerOpen={appState.activeDrawerType === "assistant"}
+          onClose={() => moveToLive({ activeDrawerType: null })}
+          onAsk={handleAssistantAsk}
+          onFocusStage={handleSelectStage}
+          onFocusTask={handleSelectTask}
+          />
+          </>
+        }
       />
 
-      <AssistantDrawer
-        messages={appState.assistantMessages}
-        relatedStage={assistantStage}
-        relatedTask={assistantTask}
-        drawerOpen={appState.activeDrawerType === "assistant"}
-        onClose={() => moveToLive({ activeDrawerType: null })}
-        onAsk={handleAssistantAsk}
-        onFocusStage={handleSelectStage}
-        onFocusTask={handleSelectTask}
-      />
+      <PatentMonetizationStory />
+
+      <div className="flex justify-center py-2" data-interactive-zone="back-navigation">
+        <button type="button" onClick={returnToKenheelogic} className="group inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-[0_10px_28px_rgba(15,118,110,0.10)] transition hover:-translate-y-0.5 hover:border-teal-400 hover:text-teal-800">
+          <span aria-hidden="true" className="text-base transition group-hover:-translate-x-0.5">←</span>
+          이전으로 돌아가기
+        </button>
+      </div>
+
+
     </main>
   );
 }
