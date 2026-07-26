@@ -67,6 +67,16 @@ const stageTaskOrder: Record<string, string[]> = Object.fromEntries(
   workflowStages.map((stage) => [stage.id, stage.tasks.map((task) => task.id)]),
 );
 
+const TRUSTED_KENHEELOGIC_ORIGINS = new Set([
+  "https://kenheelogic.com",
+  "https://www.kenheelogic.com",
+]);
+
+function isTrustedKenheelogicOrigin(origin: string) {
+  return TRUSTED_KENHEELOGIC_ORIGINS.has(origin)
+    || /^https:\/\/deploy-preview-\d+--kenheelogic-homepage\.netlify\.app$/.test(origin);
+}
+
 const aiRecommendationDemoSteps: DemoStep[] = [
   { type: "hero", duration: 2100 },
   {
@@ -112,6 +122,7 @@ function App() {
   const stageRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<HTMLDivElement | null>(null);
   const suppressNextManualActionRef = useRef(false);
+  const [canAccessPremium, setCanAccessPremium] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [appState, setAppState] = useState<AppState>(() => buildDemoState(aiRecommendationDemoSteps[0], []));
   const [activeQuestionPrompt, setActiveQuestionPrompt] = useState<ActiveQuestionPrompt | null>(null);
@@ -125,6 +136,26 @@ function App() {
 
   const currentDemoStep = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
   const walkthroughMode = appState.mode === "guide";
+
+  useEffect(() => {
+    const receiveAccess = (event: MessageEvent) => {
+      if (window.parent === window || event.source !== window.parent) return;
+      if (!isTrustedKenheelogicOrigin(event.origin)) return;
+      if (event.data?.type !== "kenheelogic:premium-access") return;
+      setCanAccessPremium(event.data.canAccessPremium === true);
+    };
+
+    window.addEventListener("message", receiveAccess);
+    return () => window.removeEventListener("message", receiveAccess);
+  }, []);
+
+  useEffect(() => {
+    if (!canAccessPremium) return;
+    setAppState((current) => buildManualReadyState(current.assistantMessages));
+    setDemoStepIndex(0);
+    setActiveQuestionPrompt(null);
+    setQuestionAnswers({});
+  }, [canAccessPremium]);
 
   const activeStage = useMemo(
     () => workflowStages.find((stage) => stage.id === appState.activeStageId) ?? workflowStages[0],
@@ -248,7 +279,16 @@ function App() {
     if (appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
     const timer = window.setTimeout(() => {
+      const pageScrollTop = window.scrollY;
       setDemoStepIndex((current) => current >= aiRecommendationDemoSteps.length - 1 ? current : current + 1);
+
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (window.scrollY < pageScrollTop - 4) {
+            window.scrollTo({ top: pageScrollTop, left: window.scrollX, behavior: "auto" });
+          }
+        });
+      });
     }, step.duration);
     return () => window.clearTimeout(timer);
   }, [appState.mode, demoStepIndex]);
@@ -420,6 +460,7 @@ function App() {
       </div>
       <div ref={heroRef}><Header captureMode={shortsCaptureMode} /></div>
       <PublicProductShowcase
+        unrestricted={canAccessPremium}
         statusBar={
           <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
         }
