@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 interface PublicProductShowcaseProps {
   statusBar: ReactNode;
@@ -9,9 +9,19 @@ interface PublicProductShowcaseProps {
 }
 
 export function PublicProductShowcase({ statusBar, demo, console, overlays, unrestricted = false }: PublicProductShowcaseProps) {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const automaticPreviewUrl = typeof window === "undefined"
     ? "?embeddedDemo=1"
     : `${window.location.pathname}?embeddedDemo=1`;
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe || unrestricted) return;
+    iframe.setAttribute("inert", "");
+    iframe.tabIndex = -1;
+    iframe.blur();
+    return () => iframe.removeAttribute("inert");
+  }, [unrestricted]);
 
   const returnToKenheelogic = () => {
     if (window.history.length > 1) {
@@ -54,11 +64,17 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays, unre
             ) : (
               <>
                 <iframe
+                  ref={iframeRef}
                   className="product-demo-frame__iframe"
                   src={automaticPreviewUrl}
                   title="자동 실행 중인 IP 플랫폼 미리보기"
                   tabIndex={-1}
                   aria-hidden="true"
+                  onLoad={(event) => {
+                    event.currentTarget.setAttribute("inert", "");
+                    event.currentTarget.blur();
+                    event.currentTarget.contentWindow?.blur();
+                  }}
                 />
                 <div className="product-demo-frame__shield" aria-hidden="true" />
               </>
