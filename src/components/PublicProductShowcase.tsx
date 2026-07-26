@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 interface PublicProductShowcaseProps {
   statusBar: ReactNode;
@@ -9,14 +9,9 @@ interface PublicProductShowcaseProps {
 }
 
 export function PublicProductShowcase({ statusBar, demo, console, overlays, unrestricted = false }: PublicProductShowcaseProps) {
-  const viewportRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || unrestricted) return;
-    viewport.setAttribute("inert", "");
-    return () => viewport.removeAttribute("inert");
-  }, [unrestricted]);
+  const automaticPreviewUrl = typeof window === "undefined"
+    ? "?embeddedDemo=1"
+    : `${window.location.pathname}?embeddedDemo=1`;
 
   const returnToKenheelogic = () => {
     if (window.history.length > 1) {
@@ -46,18 +41,28 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays, unre
               <em>AUTO PREVIEW</em>
             </div>
           )}
-          <div ref={viewportRef} className={unrestricted ? "product-live-workbench__viewport" : "product-demo-frame__viewport"}>
-            <div className="product-demo-frame__locked" aria-hidden="true">
-              {statusBar}
-              {demo}
-              {console}
-            </div>
-            {unrestricted ? overlays : (
-              <div className="product-demo-overlays" aria-hidden="true">
+          <div className={unrestricted ? "product-live-workbench__viewport" : "product-demo-frame__viewport"}>
+            {unrestricted ? (
+              <>
+                <div className="product-demo-frame__locked">
+                  {statusBar}
+                  {demo}
+                  {console}
+                </div>
                 {overlays}
-              </div>
+              </>
+            ) : (
+              <>
+                <iframe
+                  className="product-demo-frame__iframe"
+                  src={automaticPreviewUrl}
+                  title="자동 실행 중인 IP 플랫폼 미리보기"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <div className="product-demo-frame__shield" aria-hidden="true" />
+              </>
             )}
-            {!unrestricted && <div className="product-demo-frame__shield" aria-hidden="true" />}
           </div>
         </div>
 
