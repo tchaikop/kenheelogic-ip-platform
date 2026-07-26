@@ -67,13 +67,14 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays, unre
                   ref={iframeRef}
                   className="product-demo-frame__iframe"
                   src={automaticPreviewUrl}
+                  sandbox="allow-scripts"
+                  referrerPolicy="no-referrer"
                   title="자동 실행 중인 IP 플랫폼 미리보기"
                   tabIndex={-1}
                   aria-hidden="true"
                   onLoad={(event) => {
                     event.currentTarget.setAttribute("inert", "");
                     event.currentTarget.blur();
-                    event.currentTarget.contentWindow?.blur();
                   }}
                 />
                 <div className="product-demo-frame__shield" aria-hidden="true" />
