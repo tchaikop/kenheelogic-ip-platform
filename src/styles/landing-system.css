@@ -295,3 +295,22 @@
     radial-gradient(circle at 50% 0, rgba(20,184,166,.20), transparent 42%),
     linear-gradient(180deg, #fbfdfd, #f1f7f7) !important;
 }
+
+
+/* Verified premium/admin access: remove the preview frame and restore the live workbench. */
+.product-showcase__experience.is-unrestricted {
+  display: block;
+}
+.product-live-workbench,
+.product-live-workbench__viewport {
+  position: relative;
+  width: 100%;
+  overflow: visible;
+  overflow-anchor: none;
+}
+.product-live-workbench .product-demo-frame__locked {
+  width: 100%;
+  transform: none;
+  pointer-events: auto;
+  user-select: auto;
+}
