@@ -319,3 +319,29 @@
   pointer-events: auto;
   user-select: auto;
 }
+
+
+/* Korean typography: wrap by complete words, never by individual syllables. */
+.product-showcase,
+.patent-story {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.product-showcase h1,
+.product-showcase h2,
+.product-showcase h3,
+.product-showcase p,
+.product-showcase li,
+.product-showcase button,
+.patent-story h1,
+.patent-story h2,
+.patent-story h3,
+.patent-story p,
+.patent-story li,
+.patent-story summary,
+.patent-story strong,
+.patent-story span {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
