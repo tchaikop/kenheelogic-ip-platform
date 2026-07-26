@@ -413,11 +413,11 @@ body:has(.product-demo-embedded-root) #root {
 /* Heading contrast on the existing dark automatic-workflow panel.
    This changes text contrast only; frame geometry remains untouched. */
 .product-showcase__heading h2 {
-  color: #f2fbfc;
+  color: #f2fbfc !important;
   text-shadow: 0 10px 30px rgba(0, 0, 0, .18);
 }
 .product-showcase__heading p {
-  color: #b8ccd2;
+  color: #b8ccd2 !important;
 }
 
 
