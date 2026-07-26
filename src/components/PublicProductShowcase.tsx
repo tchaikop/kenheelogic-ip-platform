@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 interface PublicProductShowcaseProps {
   statusBar: ReactNode;
@@ -8,6 +8,15 @@ interface PublicProductShowcaseProps {
 }
 
 export function PublicProductShowcase({ statusBar, demo, console, overlays }: PublicProductShowcaseProps) {
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    viewport.setAttribute("inert", "");
+    return () => viewport.removeAttribute("inert");
+  }, []);
+
   const returnToKenheelogic = () => {
     if (window.history.length > 1) {
       window.history.back();
@@ -34,7 +43,7 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays }: Pu
             <strong>KENHEELOGIC / IP WORKBENCH</strong>
             <em>AUTO PREVIEW</em>
           </div>
-          <div className="product-demo-frame__viewport">
+          <div ref={viewportRef} className="product-demo-frame__viewport">
             <div className="product-demo-frame__locked" aria-hidden="true">
               {statusBar}
               {demo}
