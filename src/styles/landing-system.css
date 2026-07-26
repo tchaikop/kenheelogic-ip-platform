@@ -345,3 +345,14 @@
   word-break: keep-all;
   overflow-wrap: break-word;
 }
+
+
+/* Document-level scroll anchoring must stay disabled while the automatic
+   preview mounts and replaces internal panels. The frame keeps its own fixed
+   geometry, so browser anchor compensation would only move the landing page. */
+html,
+body,
+#root,
+main {
+  overflow-anchor: none !important;
+}
