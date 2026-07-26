@@ -256,3 +256,42 @@
     text-align: center;
   }
 }
+
+
+/* Scroll isolation: automatic demo state changes never become page scroll anchors. */
+.product-showcase,
+.product-showcase__experience,
+.product-demo-frame,
+.product-demo-frame__viewport,
+.product-demo-frame__locked,
+.product-demo-overlays {
+  overflow-anchor: none;
+}
+.product-demo-frame__viewport,
+.product-demo-frame__locked,
+.product-demo-overlays {
+  scroll-behavior: auto !important;
+}
+.product-demo-frame__shield {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* Subtle section-tone hierarchy without changing layout or card colors. */
+.product-showcase {
+  background:
+    radial-gradient(circle at 12% 8%, rgba(25,170,164,.11), transparent 28rem),
+    radial-gradient(circle at 88% 18%, rgba(35,112,166,.08), transparent 30rem),
+    linear-gradient(145deg, rgba(238,248,248,.98), rgba(250,252,252,.98));
+}
+.network-feature {
+  background: linear-gradient(145deg, #edf4f6, #f8fbfb) !important;
+}
+.platform-faq {
+  background: linear-gradient(145deg, #eef4f7, #f9fbfc) !important;
+}
+.story-conclusion {
+  background:
+    radial-gradient(circle at 50% 0, rgba(20,184,166,.20), transparent 42%),
+    linear-gradient(180deg, #fbfdfd, #f1f7f7) !important;
+}
