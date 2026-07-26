@@ -52,9 +52,11 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays, unre
               {demo}
               {console}
             </div>
-            <div className="product-demo-overlays" aria-hidden="true">
-              {overlays}
-            </div>
+            {unrestricted ? overlays : (
+              <div className="product-demo-overlays" aria-hidden="true">
+                {overlays}
+              </div>
+            )}
             {!unrestricted && <div className="product-demo-frame__shield" aria-hidden="true" />}
           </div>
         </div>
