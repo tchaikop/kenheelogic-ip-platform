@@ -134,6 +134,11 @@ function App() {
     return new URLSearchParams(window.location.search).get("capture") === "shorts";
   }, []);
 
+  const embeddedDemoMode = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("embeddedDemo") === "1";
+  }, []);
+
   const currentDemoStep = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
   const walkthroughMode = appState.mode === "guide";
 
@@ -440,6 +445,75 @@ function App() {
     }
     window.location.assign("https://kenheelogic.com");
   };
+
+  if (embeddedDemoMode) {
+    return (
+      <main className="product-demo-embedded-root" aria-label="자동 실행 중인 IP 플랫폼">
+        <div className="product-demo-frame__locked" aria-hidden="true">
+          <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
+          <div className="relative" data-demo-stage-shell data-guide-running={walkthroughMode ? "true" : "false"}>
+            <StageBoard
+              ref={stageRef}
+              stages={workflowStages}
+              selectedStageId={appState.focusedStageId}
+              selectedTaskId={workViewActive ? appState.activeTaskId : ""}
+              activeTaskIds={workViewActive ? activeTaskIds : []}
+              taskStatusMap={appState.taskStatusMap}
+              captureMode={shortsCaptureMode}
+              onSelectStage={handleSelectStage}
+              onSelectTask={handleSelectTask}
+            />
+          </div>
+          <div ref={chatRef} className="mx-auto mt-3 w-full max-w-5xl">
+            <ChatRouter
+              mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
+              onModeChange={handleRouterSelection}
+              onActivate={() => undefined}
+              onAssistantQuestion={handleChatRouterResponse}
+              activeQuestionPrompt={activeQuestionPrompt}
+              onQuestionAnswer={handleQuestionAnswer}
+              project={mockProject}
+              candidates={candidates}
+              artifacts={artifacts}
+              captureMode={shortsCaptureMode}
+              walkthroughMode={walkthroughMode}
+              walkthroughInputText={walkthroughInputText}
+            />
+          </div>
+        </div>
+        <div className="product-demo-overlays" aria-hidden="true">
+          <ControlPanel
+            stage={drawerStage}
+            task={drawerTask}
+            taskDetail={taskCatalog[drawerTask.id]}
+            project={mockProject}
+            artifacts={artifacts}
+            candidates={candidates}
+            drawerOpen={appState.activeDrawerType === "task"}
+            autoCycle={appState.mode === "guide"}
+            captureMode={shortsCaptureMode}
+            activeQuestionPrompt={activeQuestionPrompt}
+            questionAnswers={questionAnswers}
+            autoOpenKitchenEnabled={autoOpenKitchenEnabled}
+            forcedInternalStepId={forcedInternalStepId}
+            forcedOpenKitchenStepId={forcedOpenKitchenStepId}
+            onQuestionPrompt={handleQuestionPrompt}
+            onClose={() => { clearWorkQuestion(); moveToLive({ activeDrawerType: null, activeDrawerTaskId: null }); }}
+          />
+          <AssistantDrawer
+            messages={appState.assistantMessages}
+            relatedStage={assistantStage}
+            relatedTask={assistantTask}
+            drawerOpen={appState.activeDrawerType === "assistant"}
+            onClose={() => moveToLive({ activeDrawerType: null })}
+            onAsk={handleAssistantAsk}
+            onFocusStage={handleSelectStage}
+            onFocusTask={handleSelectTask}
+          />
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main onClick={handleBackgroundClick} className={["mx-auto flex min-h-screen w-full max-w-[1720px] flex-col gap-3 px-4 py-3 sm:px-6 lg:px-8", shortsCaptureMode ? "max-[640px]:gap-2 max-[640px]:px-3 max-[640px]:py-2" : ""].join(" ")}>
