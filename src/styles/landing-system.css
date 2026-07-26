@@ -29,3 +29,107 @@
 @media(max-width:960px){.network-feature{grid-template-columns:1fr}.decision-grid{grid-template-columns:1fr}.product-demo-frame__viewport{height:590px}.network-feature__media{width:min(82%,390px)}}
 @media(max-width:640px){.product-showcase__heading{align-items:start;flex-direction:column}.product-demo-frame__viewport{height:500px}.product-demo-frame__locked{width:185%;transform:scale(.54)}.output-grid{grid-template-columns:1fr}.story-question{min-height:360px}.story-question__metrics{align-items:stretch;flex-direction:column}.story-question__metrics i{display:none}.network-feature{padding:1.25rem!important}.patent-story>section{border-radius:17px}.network-feature__media{width:88%}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.live-indicator i,.decision-grid article,.output-grid article,.network-feature__media img{animation:none!important;transition:none!important}}
+
+
+/* Automatic preview containment: fixed drawers and generated workspaces are
+   positioned against the demo viewport, never against the browser window. */
+.product-demo-frame,
+.product-demo-frame__viewport {
+  isolation: isolate;
+}
+
+.product-demo-frame__viewport {
+  position: relative;
+  overflow: hidden !important;
+  contain: layout paint style;
+  clip-path: inset(0 round 0 0 14px 14px);
+}
+
+.product-demo-frame__locked {
+  position: relative;
+  overflow: hidden !important;
+  min-width: 0;
+  min-height: 100%;
+  contain: layout paint;
+}
+
+.product-demo-frame__locked .fixed {
+  position: absolute !important;
+  max-width: calc(100% - 1rem) !important;
+  max-height: calc(100% - 1rem) !important;
+}
+
+.product-demo-frame__locked [data-interactive-zone="task-drawer"],
+.product-demo-frame__locked [data-interactive-zone="assistant-drawer"] {
+  top: .5rem !important;
+  right: .5rem !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: min(440px, calc(100% - 1rem)) !important;
+  max-height: calc(100% - 1rem) !important;
+  overscroll-behavior: contain;
+}
+
+.product-demo-frame__locked [role="dialog"],
+.product-demo-frame__locked [aria-modal="true"] {
+  position: absolute !important;
+  inset: .5rem !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: calc(100% - 1rem) !important;
+  max-height: calc(100% - 1rem) !important;
+  overflow: auto;
+}
+
+/* Stronger card identity without changing the content hierarchy. */
+.decision-grid article {
+  --card-accent: #159b96;
+  border-top: 4px solid var(--card-accent);
+  background:
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--card-accent) 15%, transparent), transparent 10rem),
+    linear-gradient(150deg, #ffffff 0%, #f5fbfb 100%);
+  box-shadow: 0 18px 44px rgba(20, 63, 73, .11);
+  transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+}
+
+.decision-grid article:nth-child(2) { --card-accent: #2f79b7; }
+.decision-grid article:nth-child(3) { --card-accent: #df765f; }
+
+.decision-grid article:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 26px 58px rgba(20, 63, 73, .17);
+}
+
+.decision-grid article > div > span,
+.decision-grid article > div > em {
+  color: var(--card-accent);
+}
+
+.output-grid article {
+  --output-accent: #159b96;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--output-accent) 30%, #d8e5e7);
+  border-left: 5px solid var(--output-accent);
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--output-accent) 9%, white), #fff 42%);
+  box-shadow: 0 14px 34px rgba(24, 64, 73, .09);
+}
+
+.output-grid article:nth-child(2) { --output-accent: #2f79b7; }
+.output-grid article:nth-child(3) { --output-accent: #745db5; }
+.output-grid article:nth-child(4) { --output-accent: #df765f; }
+
+.output-grid article > span {
+  color: var(--output-accent);
+  text-shadow: 0 8px 24px color-mix(in srgb, var(--output-accent) 20%, transparent);
+}
+
+.platform-faq__list details {
+  border-left: 4px solid rgba(21, 155, 150, .7);
+  box-shadow: 0 10px 26px rgba(20, 63, 73, .07);
+}
+
+.network-feature__media {
+  box-shadow: 0 24px 62px rgba(18, 75, 84, .20), 0 0 0 1px rgba(21,155,150,.15);
+}
