@@ -10,7 +10,9 @@ import { ProjectStatusBar } from "./components/ProjectStatusBar";
 import { StageBoard } from "./components/StageBoard";
 import { ControlPanel } from "./components/ControlPanel";
 import { AssistantDrawer, type AssistantMessage } from "./components/AssistantDrawer";
-import { AioDiscoverySummary } from "./components/AioDiscoverySummary";
+import { PublicProductShowcase } from "./components/PublicProductShowcase";
+import { PatentMonetizationStory } from "./components/PatentMonetizationStory";
+import "./styles/landing-system.css";
 import {
   artifacts,
   candidates,
@@ -417,46 +419,46 @@ function App() {
         </button>
       </div>
       <div ref={heroRef}><Header captureMode={shortsCaptureMode} /></div>
-      <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
-      <section className="flex flex-1 flex-col gap-4">
-        <div className="relative" data-demo-stage-shell data-guide-running={walkthroughMode ? "true" : "false"}>
-          <div className="absolute right-4 top-4 z-30 flex items-center gap-2 rounded-xl border border-teal-200 bg-white/94 px-3 py-2 text-[11px] font-semibold text-slate-700 shadow-[0_14px_32px_rgba(15,118,110,0.16)] backdrop-blur-md" data-demo-status>
-            <span className="h-2 w-2 rounded-full bg-teal-500" data-demo-status-dot />
-            <span>{walkthroughMode ? "자동 시연 중" : "프리미엄 작업 영역"}</span>
-            <span className="h-3 w-px bg-slate-200" aria-hidden="true" />
-            <span className="text-teal-700">프리미엄 회원 전용</span>
+      <PublicProductShowcase
+        statusBar={
+          <ProjectStatusBar project={mockProject} selectedStage={activeStage} selectedTask={activeTask} idle={!workViewActive} />
+        }
+        demo={
+          <div className="relative" data-demo-stage-shell data-guide-running={walkthroughMode ? "true" : "false"}>
+            <StageBoard
+              ref={stageRef}
+              stages={workflowStages}
+              selectedStageId={appState.focusedStageId}
+              selectedTaskId={workViewActive ? appState.activeTaskId : ""}
+              activeTaskIds={workViewActive ? activeTaskIds : []}
+              taskStatusMap={appState.taskStatusMap}
+              captureMode={shortsCaptureMode}
+              onSelectStage={handleSelectStage}
+              onSelectTask={handleSelectTask}
+            />
           </div>
-          <StageBoard
-            ref={stageRef}
-            stages={workflowStages}
-            selectedStageId={appState.focusedStageId}
-            selectedTaskId={workViewActive ? appState.activeTaskId : ""}
-            activeTaskIds={workViewActive ? activeTaskIds : []}
-            taskStatusMap={appState.taskStatusMap}
-            captureMode={shortsCaptureMode}
-            onSelectStage={handleSelectStage}
-            onSelectTask={handleSelectTask}
-          />
-        </div>
-        <div ref={chatRef} className={["mx-auto w-full max-w-5xl", shortsCaptureMode ? "rounded-xl shadow-[0_0_36px_rgba(34,211,238,0.24)] ring-1 ring-cyan-200/25" : ""].join(" ")}>
-          <ChatRouter
-            mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
-            onModeChange={handleRouterSelection}
-            onActivate={enterManualReadyMode}
-            onAssistantQuestion={handleChatRouterResponse}
-            activeQuestionPrompt={activeQuestionPrompt}
-            onQuestionAnswer={handleQuestionAnswer}
-            project={mockProject}
-            candidates={candidates}
-            artifacts={artifacts}
-            captureMode={shortsCaptureMode}
-            walkthroughMode={walkthroughMode}
-            walkthroughInputText={walkthroughInputText}
-          />
-        </div>
-      </section>
+        }
+        console={
+          <div ref={chatRef} className="mx-auto mt-3 w-full max-w-5xl">
+            <ChatRouter
+              mode={appState.viewMode === "heroIntro" ? "" : appState.routerSelection ?? ""}
+              onModeChange={handleRouterSelection}
+              onActivate={() => undefined}
+              onAssistantQuestion={handleChatRouterResponse}
+              activeQuestionPrompt={activeQuestionPrompt}
+              onQuestionAnswer={handleQuestionAnswer}
+              project={mockProject}
+              candidates={candidates}
+              artifacts={artifacts}
+              captureMode={shortsCaptureMode}
+              walkthroughMode={walkthroughMode}
+              walkthroughInputText={walkthroughInputText}
+            />
+          </div>
+        }
+      />
 
-      <AioDiscoverySummary />
+      <PatentMonetizationStory />
 
       <div className="flex justify-center py-2" data-interactive-zone="back-navigation">
         <button type="button" onClick={returnToKenheelogic} className="group inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/90 px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-[0_10px_28px_rgba(15,118,110,0.10)] transition hover:-translate-y-0.5 hover:border-teal-400 hover:text-teal-800">
