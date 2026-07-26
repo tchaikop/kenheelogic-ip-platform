@@ -419,3 +419,19 @@ body:has(.product-demo-embedded-root) #root {
 .product-showcase__heading p {
   color: #b8ccd2;
 }
+
+
+/* Restore the desktop demo frame footprint while keeping the premium card beside it. */
+@media (min-width: 1101px) {
+  .product-showcase {
+    width: min(1480px, calc(100vw - 2rem));
+  }
+
+  .product-showcase__experience {
+    grid-template-columns: minmax(700px, 1fr) 280px;
+  }
+
+  .product-premium-card {
+    width: 280px;
+  }
+}
