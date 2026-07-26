@@ -136,6 +136,11 @@
 
 
 /* Premium access card and hard viewport containment. */
+.product-showcase,
+.product-showcase * {
+  overflow-anchor: none;
+}
+
 .product-showcase {
   max-width: 1480px;
 }
