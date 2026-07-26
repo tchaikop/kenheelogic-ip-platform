@@ -139,6 +139,14 @@ function App() {
     return new URLSearchParams(window.location.search).get("embeddedDemo") === "1";
   }, []);
 
+  useEffect(() => {
+    if (!embeddedDemoMode) return;
+    const root = document.getElementById("root");
+    if (!root) return;
+    root.setAttribute("inert", "");
+    return () => root.removeAttribute("inert");
+  }, [embeddedDemoMode]);
+
   const currentDemoStep = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
   const walkthroughMode = appState.mode === "guide";
 
