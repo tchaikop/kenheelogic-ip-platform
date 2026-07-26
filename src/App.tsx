@@ -122,11 +122,6 @@ function App() {
   const stageRef = useRef<HTMLElement | null>(null);
   const chatRef = useRef<HTMLDivElement | null>(null);
   const suppressNextManualActionRef = useRef(false);
-  const autoScrollFloorRef = useRef(0);
-  const autoScrollGuardUntilRef = useRef(0);
-  const allowIntentionalUpwardScrollUntilRef = useRef(0);
-  const restoringAutoScrollRef = useRef(false);
-  const touchYRef = useRef<number | null>(null);
   const [canAccessPremium, setCanAccessPremium] = useState(false);
   const [demoStepIndex, setDemoStepIndex] = useState(0);
   const [appState, setAppState] = useState<AppState>(() => buildDemoState(aiRecommendationDemoSteps[0], []));
@@ -284,80 +279,10 @@ function App() {
     if (appState.mode !== "guide") return;
     const step = aiRecommendationDemoSteps[demoStepIndex] ?? aiRecommendationDemoSteps[0];
     const timer = window.setTimeout(() => {
-      autoScrollFloorRef.current = Math.max(autoScrollFloorRef.current, window.scrollY);
-      autoScrollGuardUntilRef.current = performance.now() + 1800;
       setDemoStepIndex((current) => current >= aiRecommendationDemoSteps.length - 1 ? current : current + 1);
     }, step.duration);
     return () => window.clearTimeout(timer);
   }, [appState.mode, demoStepIndex]);
-
-  useEffect(() => {
-    if (appState.mode !== "guide") return;
-
-    autoScrollFloorRef.current = window.scrollY;
-
-    const allowUpwardScroll = (duration = 700) => {
-      allowIntentionalUpwardScrollUntilRef.current = performance.now() + duration;
-    };
-
-    const handleWheel = (event: WheelEvent) => {
-      if (event.deltaY < 0) allowUpwardScroll();
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (["ArrowUp", "PageUp", "Home"].includes(event.key)) allowUpwardScroll(900);
-    };
-    const handlePointerDown = () => allowUpwardScroll(900);
-    const handleTouchStart = (event: TouchEvent) => {
-      touchYRef.current = event.touches[0]?.clientY ?? null;
-    };
-    const handleTouchMove = (event: TouchEvent) => {
-      const nextY = event.touches[0]?.clientY;
-      if (nextY === undefined || touchYRef.current === null) return;
-      if (nextY > touchYRef.current) allowUpwardScroll(900);
-      touchYRef.current = nextY;
-    };
-    const handleScroll = () => {
-      if (restoringAutoScrollRef.current) {
-        restoringAutoScrollRef.current = false;
-        return;
-      }
-
-      const nextScrollY = window.scrollY;
-      const intentionalUpwardScroll = performance.now() < allowIntentionalUpwardScrollUntilRef.current;
-      const guardActive = performance.now() < autoScrollGuardUntilRef.current;
-
-      if (intentionalUpwardScroll || !guardActive) {
-        autoScrollFloorRef.current = nextScrollY;
-        return;
-      }
-
-      if (nextScrollY > autoScrollFloorRef.current) {
-        autoScrollFloorRef.current = nextScrollY;
-        return;
-      }
-
-      if (nextScrollY < autoScrollFloorRef.current - 2) {
-        restoringAutoScrollRef.current = true;
-        window.scrollTo({ top: autoScrollFloorRef.current, left: window.scrollX, behavior: "auto" });
-      }
-    };
-
-    window.addEventListener("wheel", handleWheel, { passive: true });
-    window.addEventListener("keydown", handleKeyDown, true);
-    window.addEventListener("pointerdown", handlePointerDown, true);
-    window.addEventListener("touchstart", handleTouchStart, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: true });
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("wheel", handleWheel);
-      window.removeEventListener("keydown", handleKeyDown, true);
-      window.removeEventListener("pointerdown", handlePointerDown, true);
-      window.removeEventListener("touchstart", handleTouchStart);
-      window.removeEventListener("touchmove", handleTouchMove);
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, [appState.mode]);
 
   useEffect(() => {
     if (appState.mode !== "guide") return;
