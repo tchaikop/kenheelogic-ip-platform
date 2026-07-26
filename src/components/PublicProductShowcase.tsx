@@ -23,6 +23,34 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays, unre
     return () => iframe.removeAttribute("inert");
   }, [unrestricted]);
 
+  useEffect(() => {
+    if (unrestricted) return;
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+
+    const preserveLandingScroll = (event: MessageEvent) => {
+      if (event.source !== iframe.contentWindow) return;
+      if (event.data?.type !== "kenheelogic:demo-will-update") return;
+
+      const landingScrollY = window.scrollY;
+      const restore = () => {
+        if (Math.abs(window.scrollY - landingScrollY) > 1) {
+          window.scrollTo({ top: landingScrollY, left: window.scrollX, behavior: "instant" });
+        }
+      };
+
+      window.requestAnimationFrame(() => {
+        restore();
+        window.requestAnimationFrame(restore);
+      });
+      window.setTimeout(restore, 80);
+      window.setTimeout(restore, 220);
+    };
+
+    window.addEventListener("message", preserveLandingScroll);
+    return () => window.removeEventListener("message", preserveLandingScroll);
+  }, [unrestricted]);
+
   const returnToKenheelogic = () => {
     if (window.history.length > 1) {
       window.history.back();
@@ -67,8 +95,6 @@ export function PublicProductShowcase({ statusBar, demo, console, overlays, unre
                   ref={iframeRef}
                   className="product-demo-frame__iframe"
                   src={automaticPreviewUrl}
-                  sandbox="allow-scripts allow-same-origin"
-                  referrerPolicy="no-referrer"
                   title="자동 실행 중인 IP 플랫폼 미리보기"
                   tabIndex={-1}
                   aria-hidden="true"
